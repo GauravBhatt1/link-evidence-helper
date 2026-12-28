@@ -31,7 +31,7 @@ from evidence_link_finder import (
 )
 
 
-DEFAULT_SITE = "https://bollyflix.at"
+DEFAULT_SITE = "https://new.bollyflix.ng"
 DIRECT_HOST_MARKERS = (
     "video-downloads.googleusercontent.com",
     "instant.busycdn.xyz",

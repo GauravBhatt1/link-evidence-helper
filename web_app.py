@@ -3001,7 +3001,7 @@ def apply_persisted_configuration() -> None:
     # not send generic selector-configured sources through it.
     sources = [source["base_url"] for source in LIBRARY.list_sources() if source["enabled"] and source.get("parser_type") == "compatible-search"]
     if not sources:
-        for url in _config_list(os.environ.get("BOLLYFLIX_SITES", "")) or ["https://bollyflix.at"]:
+        for url in _config_list(os.environ.get("BOLLYFLIX_SITES", "")) or ["https://new.bollyflix.ng"]:
             try:
                 LIBRARY.save_source({"name": urlparse(url).netloc or url, "base_url": url, "enabled": True})
             except ValueError:
