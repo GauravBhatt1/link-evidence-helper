@@ -137,6 +137,16 @@ ANALYZER_ENABLED_DOMAINS: set[str] = set()
 LOG = logging.getLogger("link_evidence_helper")
 TMDB_POSTER_CACHE: BoundedCache[str, tuple[float, str]] = BoundedCache(512)
 TMDB_BACKDROP_CACHE: tuple[float, list[str]] = (0, [])
+TMDB_RECOMMENDATIONS_CACHE: BoundedCache[str, tuple[float, dict[str, Any]]] = BoundedCache(16)
+RECOMMENDATION_CACHE_SECONDS = 1800
+RECOMMENDATION_CATEGORIES: dict[str, tuple[str, str, str]] = {
+    "trending": ("Trending this week", "/trending/all/week", ""),
+    "popular_movies": ("Popular movies", "/movie/popular", "movie"),
+    "top_rated_movies": ("Top rated movies", "/movie/top_rated", "movie"),
+    "upcoming": ("Upcoming movies", "/movie/upcoming", "movie"),
+    "popular_tv": ("Popular TV shows", "/tv/popular", "tv"),
+    "top_rated_tv": ("Top rated TV shows", "/tv/top_rated", "tv"),
+}
 GDFLIX_LINK_CACHE: BoundedCache[str, tuple[float, str]] = BoundedCache(512)
 DFAST_LINK_CACHE: BoundedCache[str, tuple[float, str]] = BoundedCache(512)
 FXLINKS_LINK_CACHE: BoundedCache[str, tuple[float, list[dict[str, str]]]] = BoundedCache(256)
@@ -452,7 +462,7 @@ HTML = r"""<!doctype html>
        ===================================================================== */
     .search-workspace {
       width: 100%;
-      max-width: 1080px;
+      max-width: 1220px;
       margin: 0 auto;
       padding: 36px 40px 80px;
     }
@@ -466,30 +476,11 @@ HTML = r"""<!doctype html>
 
     .search-workspace.hidden { display: none; }
 
-    /* Idle Hero Spotlight Layout */
+    /* Idle Discovery Layout: Search bar + filter pills + TMDB poster wall */
     .search-workspace:has(#welcomePanel:not(.is-hidden)) {
-      min-height: 100vh;
-      max-width: 820px;
-      align-content: center;
-      gap: 32px;
-      padding-top: 24px;
+      gap: 20px;
+      padding-top: 22px;
       padding-bottom: 56px;
-    }
-
-    .search-workspace:has(#welcomePanel:not(.is-hidden)) .welcome-panel {
-      display: contents;
-    }
-
-    .search-workspace:has(#welcomePanel:not(.is-hidden)) .welcome-copy {
-      order: -2;
-    }
-
-    .search-workspace:has(#welcomePanel:not(.is-hidden)) .search-panel {
-      order: -1;
-    }
-
-    .search-workspace:has(#welcomePanel:not(.is-hidden)) .workflow-steps {
-      order: 0;
     }
 
     .panel.is-hidden,
@@ -582,6 +573,213 @@ HTML = r"""<!doctype html>
     .search-panel .actions .btn:hover:not(:disabled) {
       background: rgba(255, 255, 255, 0.06);
       color: var(--ink);
+    }
+
+    /* FrameVault Discovery Grid */
+    .discover-panel {
+      display: grid;
+      gap: 18px;
+      text-align: left;
+    }
+
+    .discover-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .discover-tab {
+      min-height: 36px;
+      padding: 6px 16px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+
+    .discover-tab:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+      color: var(--ink);
+    }
+
+    .discover-tab.active {
+      border-color: #ffffff;
+      background: #ffffff;
+      color: #0c0d11;
+    }
+
+    .discover-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .discover-head h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .discover-count {
+      color: var(--ink-muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .discover-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .rec-card {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--surface);
+      text-align: left;
+      transition: transform 180ms var(--ease), border-color 180ms var(--ease), box-shadow 200ms var(--ease);
+    }
+
+    .rec-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(240, 184, 64, 0.55);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    .rec-card:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .rec-poster {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      overflow: hidden;
+      background: linear-gradient(160deg, #1b1e29, #0f1117);
+    }
+
+    .rec-poster img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      transition: transform 280ms var(--ease);
+    }
+
+    .rec-card:hover .rec-poster img { transform: scale(1.045); }
+
+    .rec-poster::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(8, 9, 12, 0.34) 0%, transparent 28%, transparent 72%, rgba(8, 9, 12, 0.55) 100%);
+      pointer-events: none;
+    }
+
+    .rec-type {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 2;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(12, 13, 17, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f4f4f5;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .rec-rating {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(12, 13, 17, 0.84);
+      border: 1px solid rgba(240, 184, 64, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rec-meta {
+      display: grid;
+      gap: 3px;
+      padding: 10px 11px 11px;
+      min-width: 0;
+    }
+
+    .rec-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .rec-sub {
+      color: var(--ink-muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes recPulse {
+      0%, 100% { opacity: 0.48; }
+      50% { opacity: 0.82; }
+    }
+
+    .rec-skeleton {
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      overflow: hidden;
+      animation: recPulse 1.4s ease-in-out infinite;
+    }
+
+    .rec-skeleton-poster {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      background: #1b1e29;
+    }
+
+    .rec-skeleton-line {
+      height: 12px;
+      margin: 10px 11px 6px;
+      border-radius: 5px;
+      background: #232736;
+    }
+
+    .rec-skeleton-line.short {
+      width: 48%;
+      height: 10px;
+      margin: 0 11px 11px;
     }
 
     /* ---- Editorial Welcome Hero ---- */
@@ -1641,7 +1839,12 @@ HTML = r"""<!doctype html>
     /* =====================================================================
        Tablet & Mobile Responsive (< 760px)
        ===================================================================== */
+    @media (max-width: 1140px) {
+      .discover-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
     @media (max-width: 900px) {
+      .discover-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
       .workflow-steps { grid-template-columns: 1fr; gap: 16px; }
     }
 
@@ -1658,10 +1861,20 @@ HTML = r"""<!doctype html>
       .search-workspace { padding: 18px 14px 28px; }
 
       .search-workspace:has(#welcomePanel:not(.is-hidden)) {
-        min-height: auto;
-        padding-top: 32px;
-        gap: 24px;
+        padding-top: 16px;
+        gap: 16px;
       }
+
+      .discover-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+      }
+      .discover-tabs::-webkit-scrollbar { display: none; }
+      .discover-tab { flex: 0 0 auto; min-height: 36px; padding: 6px 14px; font-size: 12.5px; }
+      .discover-head h2 { font-size: 18px; }
+      .discover-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
       .welcome-copy h2 { font-size: 30px; }
       .welcome-copy p { font-size: 14px; }
@@ -1818,15 +2031,25 @@ HTML = r"""<!doctype html>
         </div>
       </div>
 
-      <section class="welcome-panel" id="welcomePanel" aria-labelledby="welcomeTitle">
-        <div class="welcome-copy">
+      <section class="welcome-panel" id="welcomePanel" aria-label="Recommendations">
+        <div class="discover-panel" id="discoverPanel">
+          <div class="discover-tabs" id="discoverTabs" role="tablist" aria-label="Recommendation categories">
+            <button class="discover-tab active" data-category="trending" role="tab" aria-selected="true">Trending</button>
+            <button class="discover-tab" data-category="popular_movies" role="tab" aria-selected="false">Popular Movies</button>
+            <button class="discover-tab" data-category="top_rated_movies" role="tab" aria-selected="false">Top Rated</button>
+            <button class="discover-tab" data-category="upcoming" role="tab" aria-selected="false">Upcoming</button>
+            <button class="discover-tab" data-category="popular_tv" role="tab" aria-selected="false">Popular TV</button>
+            <button class="discover-tab" data-category="top_rated_tv" role="tab" aria-selected="false">Top Rated TV</button>
+          </div>
+          <div class="discover-head">
+            <h2 id="discoverHeading">Trending this week</h2>
+            <span class="discover-count" id="discoverCount"></span>
+          </div>
+          <div class="discover-grid" id="discoverGrid" aria-live="polite"></div>
+        </div>
+        <div class="welcome-copy is-hidden" id="emptyStateCopy">
           <h2 id="welcomeTitle">Find the right release.</h2>
           <p>Search across your configured sources, pick the exact language and quality, and retrieve verified links in one place.</p>
-        </div>
-        <div class="workflow-steps" aria-label="How search works">
-          <div class="workflow-step"><b>01</b><span><strong>Search</strong><br>Enter a movie or series title.</span></div>
-          <div class="workflow-step"><b>02</b><span><strong>Choose</strong><br>Pick the release and quality.</span></div>
-          <div class="workflow-step"><b>03</b><span><strong>Retrieve</strong><br>Copy or open verified links.</span></div>
         </div>
       </section>
     </section>
@@ -1856,6 +2079,8 @@ HTML = r"""<!doctype html>
       episodeTarget: null,
       episodeFallback: false,
       hasSearched: false,
+      recCategory: "trending",
+      recCache: {},
       requestSequence: { search: 0, find: 0 },
       activeRequests: {},
     };
@@ -2272,8 +2497,17 @@ HTML = r"""<!doctype html>
       if (!hasContents && !state.candidates.length) {
         posterPanelEl.classList.add("is-hidden");
         welcomePanelEl.classList.remove("is-hidden");
+        const discoverEl = $("discoverPanel");
+        const emptyCopyEl = $("emptyStateCopy");
         if (state.hasSearched) {
-          welcomePanelEl.innerHTML = `<div class="welcome-copy"><h2>No matching releases.</h2><p>Try a shorter title, a different spelling, or choose another source.</p></div><div class="workflow-steps"><div class="workflow-step"><b>↗</b><span><strong>Try another query</strong><br>Remove year, language, or extra words.</span></div><div class="workflow-step"><b>⌘</b><span><strong>Change source</strong><br>Some titles are only available on one source.</span></div></div>`;
+          if (discoverEl) discoverEl.classList.add("is-hidden");
+          if (emptyCopyEl) {
+            emptyCopyEl.classList.remove("is-hidden");
+            emptyCopyEl.innerHTML = `<h2>No matching releases.</h2><p>Try a shorter title, a different spelling, or click Clear to browse trending titles.</p>`;
+          }
+        } else {
+          if (emptyCopyEl) emptyCopyEl.classList.add("is-hidden");
+          if (discoverEl) discoverEl.classList.remove("is-hidden");
         }
         placeDeliveryLinks();
         return;
@@ -2852,7 +3086,98 @@ HTML = r"""<!doctype html>
     const backToTopEl = $("backToTop");
     window.addEventListener("scroll", () => backToTopEl.classList.toggle("visible", window.scrollY > 700));
     backToTopEl.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+    function renderDiscoverSkeletons() {
+      const grid = $("discoverGrid");
+      if (!grid) return;
+      grid.innerHTML = Array.from({ length: 12 }, () => `
+        <div class="rec-skeleton" aria-hidden="true">
+          <div class="rec-skeleton-poster"></div>
+          <div class="rec-skeleton-line"></div>
+          <div class="rec-skeleton-line short"></div>
+        </div>
+      `).join("");
+    }
+
+    function renderRecommendations(data) {
+      const grid = $("discoverGrid");
+      const heading = $("discoverHeading");
+      const count = $("discoverCount");
+      const emptyCopy = $("emptyStateCopy");
+      const discoverPanel = $("discoverPanel");
+      if (!grid) return;
+      const items = Array.isArray(data?.items) ? data.items : [];
+      if (heading && data?.heading) heading.textContent = data.heading;
+      if (count) count.textContent = items.length ? `${items.length} titles` : "";
+      if (!items.length) {
+        if (!state.hasSearched && emptyCopy && discoverPanel) {
+          discoverPanel.classList.add("is-hidden");
+          emptyCopy.classList.remove("is-hidden");
+        }
+        grid.innerHTML = "";
+        return;
+      }
+      if (!state.hasSearched && emptyCopy && discoverPanel) {
+        emptyCopy.classList.add("is-hidden");
+        discoverPanel.classList.remove("is-hidden");
+      }
+      grid.innerHTML = items.map((item) => {
+        const title = String(item.title || "");
+        const typeLabel = item.mediaType === "tv" ? "TV" : "MOVIE";
+        const sub = [item.year, item.language].filter(Boolean).join(" · ");
+        return `
+          <button class="rec-card" type="button" data-title="${escapeHtml(title)}" title="Search ${escapeHtml(title)}">
+            <span class="rec-poster">
+              <img src="${escapeHtml(item.posterUrl || "")}" alt="${escapeHtml(title)}" loading="lazy">
+              <span class="rec-type">${typeLabel}</span>
+              ${item.rating ? `<span class="rec-rating">${escapeHtml(item.rating)}</span>` : ""}
+            </span>
+            <span class="rec-meta">
+              <span class="rec-title">${escapeHtml(title)}</span>
+              <span class="rec-sub">${escapeHtml(sub || "TMDB")}</span>
+            </span>
+          </button>
+        `;
+      }).join("");
+      grid.querySelectorAll(".rec-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const title = card.dataset.title || "";
+          if (!title) return;
+          queryEl.value = title;
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          search();
+        });
+      });
+    }
+
+    async function loadRecommendations(category = state.recCategory) {
+      state.recCategory = category;
+      document.querySelectorAll(".discover-tab").forEach((btn) => {
+        const active = btn.dataset.category === category;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      if (state.recCache[category]) {
+        renderRecommendations(state.recCache[category]);
+        return;
+      }
+      renderDiscoverSkeletons();
+      try {
+        const body = await api(`/api/recommendations?category=${encodeURIComponent(category)}`);
+        if (state.recCategory !== category) return;
+        state.recCache[category] = body;
+        renderRecommendations(body);
+      } catch (_) {
+        if (state.recCategory !== category) return;
+        renderRecommendations({ heading: "Trending this week", items: [] });
+      }
+    }
+
+    document.querySelectorAll(".discover-tab").forEach((btn) => {
+      btn.addEventListener("click", () => loadRecommendations(btn.dataset.category || "trending"));
+    });
+
     loadWallpapers();
+    loadRecommendations("trending");
   </script>
 </body>
 </html>
@@ -3180,6 +3505,58 @@ def tmdb_backdrop_urls(timeout: float = 4.0) -> list[str]:
         safe_log_warning("TMDB backdrop lookup failed", exc)
     TMDB_BACKDROP_CACHE = (now, images)
     return images
+
+
+def tmdb_recommendations(category: str = "trending", timeout: float = 5.0) -> dict[str, Any]:
+    """Return allowlisted TMDB discovery cards for the idle Search home page."""
+    key = category if category in RECOMMENDATION_CATEGORIES else "trending"
+    heading, endpoint, fixed_media = RECOMMENDATION_CATEGORIES[key]
+    if not TMDB_API_KEY:
+        return {"category": key, "heading": heading, "items": []}
+
+    now = time.time()
+    cached = TMDB_RECOMMENDATIONS_CACHE.get(key)
+    if cached and now - cached[0] < RECOMMENDATION_CACHE_SECONDS:
+        return cached[1]
+
+    url = f"https://api.themoviedb.org/3{endpoint}?api_key={quote_plus(TMDB_API_KEY)}&include_adult=false&page=1"
+    items: list[dict[str, Any]] = []
+    try:
+        request = Request(
+            url,
+            headers={"accept": "application/json", "user-agent": "EvidenceLinkHelper/1.0"},
+        )
+        with urlopen(request, timeout=timeout) as handle:
+            payload = json.loads(handle.read(750_000).decode("utf-8", errors="replace"))
+        for result in payload.get("results") or []:
+            media_type = fixed_media or str(result.get("media_type") or "")
+            if media_type not in {"movie", "tv"}:
+                continue
+            poster_path = str(result.get("poster_path") or "").strip()
+            if not poster_path.startswith("/"):
+                continue
+            title = str(result.get("title") or result.get("name") or "").strip()
+            if not title:
+                continue
+            rating_val = result.get("vote_average")
+            rating = f"{float(rating_val):.1f}" if isinstance(rating_val, (int, float)) and rating_val > 0 else ""
+            items.append({
+                "id": int(result.get("id") or 0),
+                "title": title,
+                "mediaType": media_type,
+                "year": result_year(result),
+                "language": str(result.get("original_language") or "").upper(),
+                "rating": rating,
+                "posterUrl": f"{APP_BASE_PATH}/api/tmdb-image?path=w342/{poster_path.lstrip('/')}",
+            })
+            if len(items) >= 18:
+                break
+    except Exception as exc:
+        safe_log_warning("TMDB recommendations lookup failed", exc)
+    data = {"category": key, "heading": heading, "items": items}
+    if items:
+        TMDB_RECOMMENDATIONS_CACHE[key] = (now, data)
+    return data
 
 
 def language_label(title: str) -> str:
@@ -5193,6 +5570,13 @@ class AppHandler(BaseHTTPRequestHandler):
                 response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Token required"})
                 return
             response(self, HTTPStatus.OK, {"ok": True, "images": tmdb_backdrop_urls()})
+            return
+        if route_path == "/api/recommendations":
+            if not is_authorized(self, parsed):
+                response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Token required"})
+                return
+            category = parse_qs(parsed.query).get("category", ["trending"])[0].strip().lower()
+            response(self, HTTPStatus.OK, {"ok": True, **tmdb_recommendations(category)})
             return
         if route_path == "/api/tmdb-image":
             if not is_authorized(self, parsed):
