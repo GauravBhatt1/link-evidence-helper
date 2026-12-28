@@ -920,9 +920,10 @@ HTML = r"""<!doctype html>
     }
 
     .content-card.active {
-      border-color: rgba(255, 255, 255, 0.22);
-      background: var(--surface);
-      box-shadow: var(--shadow-card);
+      border-color: rgba(240, 184, 64, 0.36);
+      background:
+        linear-gradient(120deg, rgba(240, 184, 64, 0.10), rgba(21, 23, 32, 0.98) 42%, var(--surface) 100%);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
     }
 
     .content-card .poster-frame { width: 106px; min-width: 0; min-height: 0; aspect-ratio: auto; align-self: stretch; position: relative; overflow: hidden; background: var(--surface-sunken); }
@@ -963,6 +964,11 @@ HTML = r"""<!doctype html>
       background: transparent;
       text-align: left;
       min-width: 0;
+    }
+
+    .content-card.active .content-title {
+      font-size: 20px;
+      color: #fff;
     }
 
     .content-title {
@@ -1014,7 +1020,7 @@ HTML = r"""<!doctype html>
       gap: 16px;
       padding: 18px 22px 22px;
       border-top: 1px solid var(--line);
-      background: var(--surface-sunken);
+      background: rgba(12, 13, 17, 0.72);
     }
 
     .release-variants { display: grid; gap: 8px; }
@@ -1054,56 +1060,198 @@ HTML = r"""<!doctype html>
     }
 
     .variant-choice.active {
-      border-color: rgba(229, 169, 60, 0.45);
+      border-color: rgba(240, 184, 64, 0.48);
       background: var(--surface-elevated);
       color: var(--ink);
       font-weight: 600;
     }
 
     .variant-choice.active::before {
-      border-color: var(--amber);
-      background: var(--amber);
+      border-color: var(--primary);
+      background: var(--primary);
       box-shadow: inset 0 0 0 3px var(--surface-elevated);
     }
 
-    .variant-quality-picker { display: grid; gap: 9px; }
+    /* FrameVault Poster Sub-Cards */
+    .variant-quality-picker { display: grid; gap: 10px; }
 
     .variant-quality-label {
-      color: var(--ink-muted);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
     }
 
     .variant-quality-options {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 188px));
+      gap: 14px;
     }
 
     .variant-quality-choice {
-      min-width: 84px;
-      min-height: 40px;
-      padding: 7px 16px;
-      border: 1px solid var(--line-strong);
-      border-radius: 999px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0;
+      overflow: hidden;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
       background: var(--surface);
       color: var(--ink-secondary);
-      font-size: 13px;
-      font-weight: 600;
+      text-align: left;
       font-variant-numeric: tabular-nums;
-      transition: border-color 140ms var(--ease), background-color 140ms var(--ease), color 140ms var(--ease);
+      transition: transform 160ms var(--ease), border-color 160ms var(--ease), box-shadow 180ms var(--ease), background-color 160ms var(--ease);
     }
 
     .variant-quality-choice:hover {
-      border-color: rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
+      border-color: rgba(240, 184, 64, 0.55);
+      background: var(--surface-elevated);
       color: var(--ink);
+    }
+
+    .variant-quality-choice:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
     }
 
     .variant-quality-choice.active {
       border-color: var(--primary);
+      background: var(--surface-elevated);
+      color: var(--ink);
+      box-shadow: 0 0 0 2px rgba(240, 184, 64, 0.2), 0 12px 26px rgba(0, 0, 0, 0.44);
+    }
+
+    .vq-poster {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      max-height: 270px;
+      overflow: hidden;
+      background: linear-gradient(160deg, #1b1e29, #101219);
+    }
+
+    .vq-poster img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center center;
+      transition: transform 280ms var(--ease);
+    }
+
+    .variant-quality-choice:hover .vq-poster img { transform: scale(1.04); }
+
+    .vq-poster::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(8, 9, 12, 0.36) 0%, transparent 32%, rgba(8, 9, 12, 0.24) 100%);
+      pointer-events: none;
+    }
+
+    .vq-poster-empty {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(240, 184, 64, 0.14), transparent 62%),
+        linear-gradient(165deg, #1d202d, #0e1017);
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .vq-badge {
+      position: absolute;
+      left: 9px;
+      top: 9px;
+      z-index: 2;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(12, 13, 17, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .variant-quality-choice.active .vq-badge {
       background: var(--primary);
+      border-color: transparent;
+      color: var(--primary-ink);
+    }
+
+    .vq-check {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      z-index: 2;
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: rgba(12, 13, 17, 0.65);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      color: transparent;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .variant-quality-choice.active .vq-check {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-ink);
+    }
+
+    .vq-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 9px 10px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .vq-name {
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .vq-tier {
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ink-secondary);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .variant-quality-choice.active .vq-meta {
+      border-top-color: transparent;
+      background: var(--primary);
+    }
+
+    .variant-quality-choice.active .vq-name { color: var(--primary-ink); }
+    .variant-quality-choice.active .vq-tier {
+      background: rgba(17, 19, 24, 0.16);
       color: var(--primary-ink);
     }
 
@@ -1188,54 +1336,140 @@ HTML = r"""<!doctype html>
 
     .link-list {
       display: grid;
-      gap: 8px;
-      padding: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 248px));
+      gap: 14px;
+      padding: 14px;
+      align-items: stretch;
+    }
+
+    .link-list > .pending-note,
+    .link-list > .empty {
+      grid-column: 1 / -1;
     }
 
     .link-card {
-      display: grid;
-      gap: 9px;
-      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 0;
+      overflow: hidden;
       border: 1px solid var(--line);
       border-radius: 12px;
       background: var(--surface-elevated);
-      transition: border-color 160ms var(--ease), background-color 160ms var(--ease), transform 160ms var(--ease);
+      transition: border-color 160ms var(--ease), background-color 160ms var(--ease), transform 160ms var(--ease), box-shadow 180ms var(--ease);
     }
+
     .link-card:hover {
-      border-color: var(--line-strong);
+      transform: translateY(-2px);
+      border-color: rgba(240, 184, 64, 0.45);
       background: var(--surface-hover);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    .link-card-poster {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      max-height: 330px;
+      overflow: hidden;
+      background: linear-gradient(160deg, #1b1e29, #0f1117);
+    }
+
+    .link-card-poster img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center center;
+      transition: transform 280ms var(--ease);
+    }
+
+    .link-card:hover .link-card-poster img { transform: scale(1.04); }
+
+    .link-card-poster::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(8, 9, 12, 0.42) 0%, transparent 32%, rgba(8, 9, 12, 0.20) 100%);
+      pointer-events: none;
+    }
+
+    .link-poster-empty {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(240, 184, 64, 0.16), transparent 64%),
+        linear-gradient(165deg, #1f2331, #0d0f15);
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .link-index {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      z-index: 2;
+      display: inline-grid;
+      place-items: center;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: rgba(12, 13, 17, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--ink-secondary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .link-card-poster .pill {
+      position: absolute;
+      left: 9px;
+      top: 9px;
+      z-index: 2;
+      background: var(--primary);
+      color: var(--primary-ink);
+      border: 0;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .link-card-poster .pill::before { display: none; }
+
+    .link-card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      padding: 10px 11px 11px;
+      min-width: 0;
     }
 
     .link-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      font-size: 13px;
+      gap: 6px;
+      font-size: 12px;
+      min-width: 0;
     }
 
     .link-main {
       min-width: 0;
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       color: var(--ink-secondary);
-    }
-
-    .link-index {
-      display: inline-grid;
-      place-items: center;
-      min-width: 24px;
-      height: 24px;
-      padding: 0 6px;
-      border-radius: 7px;
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--ink-muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
     }
 
     .pill {
@@ -1262,28 +1496,81 @@ HTML = r"""<!doctype html>
 
     .link-size {
       color: var(--ink);
-      font-size: 13.5px;
-      font-weight: 650;
+      font-size: 13px;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .link-quality { color: var(--ink); font-weight: 700; }
 
-    .link-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+    .link-variant {
+      margin: 0;
+      color: #d4d4d8;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
 
-    .link-actions .btn {
-      min-height: 34px;
-      padding: 6px 13px;
-      border-radius: 8px;
-      font-size: 12.5px;
+    .link-page-url {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 10.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .link-tags {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin: 0;
+      min-width: 0;
+    }
+
+    .tag {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 2px 6px;
+      border: 0;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ink-secondary);
+      font-size: 10px;
       font-weight: 600;
     }
 
+    .link-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: auto;
+      width: 100%;
+    }
+
+    .link-actions .btn {
+      min-height: 34px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
     .link-actions .btn.copy {
+      flex: 1 1 auto;
+      min-width: 0;
       background: var(--primary);
       border-color: transparent;
       color: var(--primary-ink);
-      min-width: 72px;
+      white-space: nowrap;
     }
 
     .link-actions .btn.copy:hover:not(:disabled) {
@@ -1292,63 +1579,34 @@ HTML = r"""<!doctype html>
     }
 
     .link-actions .btn.icon-btn {
+      flex: 0 0 34px;
       width: 34px;
       min-width: 34px;
       min-height: 34px;
       padding: 0;
       border-radius: 8px;
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.06);
       border-color: var(--line);
       color: var(--ink-secondary);
     }
 
     .link-actions .btn.icon-btn:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.12);
       border-color: var(--line-strong);
       color: var(--ink);
     }
 
-    .link-variant {
-      margin: 0;
-      color: #d4d4d8;
-      font-size: 13px;
-      font-weight: 500;
-      line-height: 1.4;
-      overflow-wrap: anywhere;
-    }
-
-    .link-tags {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin: 0;
-    }
-
-    .tag {
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      padding: 2px 8px;
-      border: 0;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.055);
-      color: var(--ink-secondary);
-      font-size: 11px;
-      font-weight: 500;
-    }
-
     .url-box {
       width: 100%;
-      height: 36px;
-      min-height: 36px;
-      padding: 0 12px;
+      height: 32px;
+      min-height: 32px;
+      padding: 0 9px;
       border: 1px solid var(--line);
-      border-radius: 8px;
+      border-radius: 7px;
       background: var(--surface-sunken);
       color: var(--ink-muted);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 11.5px;
+      font-size: 10.5px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1362,9 +1620,14 @@ HTML = r"""<!doctype html>
     }
 
     .url-box:focus {
-      border-color: rgba(229, 169, 60, 0.55);
+      border-color: rgba(240, 184, 64, 0.55);
       color: var(--ink);
-      box-shadow: 0 0 0 2px rgba(229, 169, 60, 0.12);
+      box-shadow: 0 0 0 2px rgba(240, 184, 64, 0.14);
+    }
+
+    .link-card .pending-note {
+      padding: 6px 8px;
+      font-size: 11px;
     }
 
     .pending-note {
@@ -2032,15 +2295,38 @@ HTML = r"""<!doctype html>
 
       .content-summary { padding: 11px 12px; gap: 7px; }
       .content-title { font-size: 15px; }
+      .content-card.active .content-title { font-size: 17px; }
       .release-workspace { padding: 12px; gap: 12px; }
       .variant-choice { min-height: 44px; padding: 10px 12px; font-size: 13px; }
-      .variant-quality-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
-      .variant-quality-choice { min-height: 44px; }
+      .variant-quality-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+        gap: 8px;
+      }
+      .variant-quality-choice { min-height: 44px; border-radius: 10px; }
+      .vq-poster { max-height: 156px; }
+      .vq-badge { left: 6px; top: 6px; padding: 2px 6px; font-size: 10.5px; }
+      .vq-check { top: 6px; right: 6px; width: 18px; height: 18px; font-size: 10px; }
+      .vq-meta { padding: 7px 7px; }
+      .vq-name { font-size: 12px; }
+      .vq-tier { font-size: 9px; padding: 1px 4px; }
+      .vq-poster-empty { font-size: 20px; }
       .find-release { width: 100%; justify-self: stretch; min-height: 44px; }
 
-      .link-meta { align-items: flex-start; flex-direction: column; gap: 8px; }
-      .link-actions { width: 100%; }
-      .link-actions .btn { flex: 1; min-height: 40px; }
+      .link-list {
+        grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
+        gap: 10px;
+        padding: 10px;
+      }
+      .link-card-poster { max-height: 220px; }
+      .link-card-poster .pill { left: 7px; top: 7px; padding: 2px 7px; font-size: 11px; }
+      .link-index { right: 7px; top: 7px; min-width: 22px; height: 20px; font-size: 10px; }
+      .link-card-body { padding: 8px 9px 9px; gap: 6px; }
+      .link-meta { align-items: center; flex-wrap: wrap; gap: 4px; }
+      .link-actions { width: 100%; gap: 4px; }
+      .link-actions .btn { min-height: 36px; padding: 4px 8px; font-size: 11.5px; }
+      .link-actions .btn.copy { flex: 1 1 auto; }
+      .link-actions .btn.icon-btn { flex: 0 0 32px; width: 32px; min-width: 32px; min-height: 36px; }
 
       .library-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .library-toolbar h2 { flex-basis: 100%; font-size: 20px; }
@@ -2531,11 +2817,22 @@ HTML = r"""<!doctype html>
       return variantQualityOptions(variant).map(formatVariantQuality).join(" / ");
     }
 
-    function variantQualityPicker(variant, contentIndex, variantIndex) {
+    function qualityTierLabel(quality) {
+      const normalized = normalizeVariantQuality(quality);
+      return ({ "2160p": "UHD", "1080p": "FHD", "720p": "HD", "480p": "SD", "360p": "LQ" })[normalized] || "";
+    }
+
+    function variantQualityPicker(variant, contentIndex, variantIndex, content) {
       const options = variantQualityOptions(variant);
       if (options.length <= 1) return "";
       const selectedQuality = chosenVariantQuality();
-      return `<div class="variant-quality-picker"><span class="variant-quality-label">Choose quality</span><div class="variant-quality-options">${options.map((quality) => `<button class="variant-quality-choice ${quality === selectedQuality ? "active" : ""}" data-content-index="${contentIndex}" data-variant-index="${variantIndex}" data-quality="${escapeHtml(quality)}" aria-pressed="${quality === selectedQuality ? "true" : "false"}">${escapeHtml(formatVariantQuality(quality))}</button>`).join("")}</div></div>`;
+      const poster = String((content || state.contents[contentIndex])?.poster || "").trim();
+      return `<div class="variant-quality-picker"><span class="variant-quality-label">Choose quality</span><div class="variant-quality-options">${options.map((quality) => {
+        const label = formatVariantQuality(quality);
+        const tier = qualityTierLabel(quality);
+        const isActive = quality === selectedQuality;
+        return `<button class="variant-quality-choice ${isActive ? "active" : ""}" data-content-index="${contentIndex}" data-variant-index="${variantIndex}" data-quality="${escapeHtml(quality)}" aria-pressed="${isActive ? "true" : "false"}"><span class="vq-poster">${poster ? `<img src="${escapeHtml(poster)}" alt="" loading="lazy">` : `<span class="vq-poster-empty">${escapeHtml(label)}</span>`}<span class="vq-badge">${escapeHtml(label)}</span><span class="vq-check" aria-hidden="true">${isActive ? "✓" : ""}</span></span><span class="vq-meta"><span class="vq-name">${isActive ? "Selected" : "Select"}</span>${tier ? `<span class="vq-tier">${escapeHtml(tier)}</span>` : ""}</span></button>`;
+      }).join("")}</div></div>`;
     }
 
     function releaseWorkspaceMarkup(content, contentIndex) {
@@ -2547,7 +2844,7 @@ HTML = r"""<!doctype html>
           ? "Select a quality to continue."
           : "";
       const findDisabled = state.busy || !variant || !selectedQuality;
-      return `<div class="release-workspace"><div class="release-variants">${(content.releaseVariants || []).map((item, variantIndex) => `<button class="variant-choice ${variantIndex === state.selectedVariant ? "active" : ""}" data-content-index="${contentIndex}" data-variant-index="${variantIndex}">${escapeHtml([variantLanguage(item), item.releaseType !== "Unknown" ? item.releaseType : "Release", variantQualitySummary(item), `${item.sources?.length || 0} sources`].filter(Boolean).join(" · "))}</button>`).join("")}</div>${variant ? variantQualityPicker(variant, contentIndex, state.selectedVariant) : ""}${helper ? `<p class="variant-helper">${helper}</p>` : ""}<button class="btn find-release" data-find-content="${contentIndex}" ${findDisabled ? "disabled" : ""}>${state.episodeTarget ? "Find Episode Link" : "Find Links"}</button>${state.showLinks && state.links.length ? '<div class="delivery-links-slot" data-delivery-links-slot aria-live="polite"></div>' : ""}</div>`;
+      return `<div class="release-workspace"><div class="release-variants">${(content.releaseVariants || []).map((item, variantIndex) => `<button class="variant-choice ${variantIndex === state.selectedVariant ? "active" : ""}" data-content-index="${contentIndex}" data-variant-index="${variantIndex}">${escapeHtml([variantLanguage(item), item.releaseType !== "Unknown" ? item.releaseType : "Release", variantQualitySummary(item), `${item.sources?.length || 0} sources`].filter(Boolean).join(" · "))}</button>`).join("")}</div>${variant ? variantQualityPicker(variant, contentIndex, state.selectedVariant, content) : ""}${helper ? `<p class="variant-helper">${helper}</p>` : ""}<button class="btn find-release" data-find-content="${contentIndex}" ${findDisabled ? "disabled" : ""}>${state.episodeTarget ? "Find Episode Link" : "Find Links"}</button>${state.showLinks && state.links.length ? '<div class="delivery-links-slot" data-delivery-links-slot aria-live="polite"></div>' : ""}</div>`;
     }
 
     function selectedCandidate() {
@@ -2804,21 +3101,51 @@ HTML = r"""<!doctype html>
           ? `<div class="pending-note">S${String(state.episodeTarget.season).padStart(2,"0")}E${String(state.episodeTarget.episode).padStart(2,"0")} ka individual link source par nahi mila. Neeche show/season fallback links hain.</div>`
           : `<div class="pending-note">Direct episode result: S${String(state.episodeTarget.season).padStart(2,"0")}E${String(state.episodeTarget.episode).padStart(2,"0")}</div>`)
         : "";
+      const activePoster = String(
+        state.contents[state.selectedContent]?.poster
+        || state.candidates[state.selected]?.poster_url
+        || ""
+      ).trim();
       linksEl.innerHTML = targetNote + visibleItems.map((item, index) => {
         const pending = Boolean(item.pending);
         const fileName = String(item.filename || "");
         const displayUrl = pending ? "Direct link not loaded yet." : item.url;
         const buttonText = pending ? "Get Link" : "Copy";
+        const qualityLabel = String(item.quality || "Link");
+        const tier = qualityTierLabel(qualityLabel);
         const itemKey = item.resolve_url || item.url || `${item.quality}-${item.variant}-${index}`;
         return `
         <div class="link-card">
-          <div class="link-meta">
-            <span class="link-main">
-              <span class="link-index">${String(index + 1).padStart(2, "0")}</span>
-              <span class="pill">${escapeHtml(item.quality)}</span>
-              <span class="link-size">${escapeHtml(item.size)}</span>
-            </span>
-            <span class="link-actions">
+          <div class="link-card-poster">
+            ${activePoster
+              ? `<img src="${escapeHtml(activePoster)}" alt="" loading="lazy">`
+              : `<span class="link-poster-empty">${escapeHtml(qualityLabel)}</span>`}
+            <span class="link-index">${String(index + 1).padStart(2, "0")}</span>
+            <span class="pill">${escapeHtml(qualityLabel)}</span>
+          </div>
+          <div class="link-card-body">
+            <div class="link-meta">
+              <span class="link-main">
+                <span class="link-size">${escapeHtml(item.size)}</span>
+              </span>
+              ${tier ? `<span class="vq-tier">${escapeHtml(tier)}</span>` : ""}
+            </div>
+            ${item.variant ? `<div class="link-variant">${escapeHtml(item.variant)}</div>` : ""}
+            ${(item.source_name || item.provider || item.confidence || item.season || item.kind || fileName) ? `
+              <div class="link-tags">
+                ${item.source_name ? `<span class="tag">${escapeHtml(item.source_name)}</span>` : ""}
+                ${item.provider ? `<span class="tag">${escapeHtml(item.provider)}</span>` : ""}
+                ${item.confidence ? `<span class="tag">${escapeHtml(item.confidence)}</span>` : ""}
+                ${item.season ? `<span class="tag">${escapeHtml(item.season)}</span>` : ""}
+                ${fileName ? `<span class="tag" title="${escapeHtml(fileName)}">${escapeHtml(fileName)}</span>` : ""}
+                ${item.kind ? `<span class="tag">${escapeHtml(item.kind)}</span>` : ""}
+              </div>
+            ` : ""}
+            ${item.page_url ? `<div class="link-page-url" title="${escapeHtml(item.page_url)}">${escapeHtml(item.page_url)}</div>` : ""}
+            ${pending
+              ? `<div class="pending-note">${escapeHtml(displayUrl)}</div>`
+              : `<input type="text" class="url-box" readonly value="${escapeHtml(displayUrl)}" aria-label="Direct download URL" onclick="this.select()">`}
+            <div class="link-actions">
               <button
                 class="btn copy"
                 data-key="${escapeHtml(itemKey)}"
@@ -2848,23 +3175,8 @@ HTML = r"""<!doctype html>
               >
                 ${telegramIconSvg()}
               </button>
-            </span>
-          </div>
-          ${item.variant ? `<div class="link-variant">${escapeHtml(item.variant)}</div>` : ""}
-          ${(item.source_name || item.provider || item.confidence || item.season || item.kind || fileName) ? `
-            <div class="link-tags">
-              ${item.source_name ? `<span class="tag">${escapeHtml(item.source_name)}</span>` : ""}
-              ${item.provider ? `<span class="tag">${escapeHtml(item.provider)}</span>` : ""}
-              ${item.confidence ? `<span class="tag">${escapeHtml(item.confidence)}</span>` : ""}
-              ${item.season ? `<span class="tag">${escapeHtml(item.season)}</span>` : ""}
-              ${fileName ? `<span class="tag" title="${escapeHtml(fileName)}">${escapeHtml(fileName)}</span>` : ""}
-              ${item.kind ? `<span class="tag">${escapeHtml(item.kind)}</span>` : ""}
             </div>
-          ` : ""}
-          ${item.page_url ? `<div class="link-variant">${escapeHtml(item.page_url)}</div>` : ""}
-          ${pending
-            ? `<div class="pending-note">${escapeHtml(displayUrl)}</div>`
-            : `<input type="text" class="url-box" readonly value="${escapeHtml(displayUrl)}" aria-label="Direct download URL" onclick="this.select()">`}
+          </div>
         </div>
       `;
       }).join("");
