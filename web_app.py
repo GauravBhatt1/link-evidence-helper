@@ -115,7 +115,7 @@ COPYABLE_HOST_MARKERS = DIRECT_HOST_MARKERS + (
     "quick.cloudpaglu",
 )
 INTERMEDIATE_HOST_MARKERS = (
-    "fxlinks.rest",
+    "fxlinks.",
     "dl.fastdlserver.site",
     "gdflix",
     "instant.busycdn.xyz",
@@ -2754,6 +2754,7 @@ HTML = r"""<!doctype html>
                 data-key="${escapeHtml(itemKey)}"
                 data-url="${escapeHtml(item.url)}"
                 data-resolve="${escapeHtml(item.resolve_url || "")}"
+                data-quality="${escapeHtml(qualityLabel)}"
                 data-pending="${pending ? "1" : "0"}"
               >${buttonText}</button>
               <button
@@ -2807,7 +2808,7 @@ HTML = r"""<!doctype html>
                 method: "POST",
                 body: JSON.stringify({
                   url: resolveUrl,
-                  quality: state.quality,
+                  quality: button.dataset.quality || chosenVariantQuality() || state.quality,
                   label: button.closest(".link-card")?.querySelector(".link-variant")?.textContent || "",
                   kind: button.closest(".link-card")?.querySelector(".link-tags .tag:last-child")?.textContent || "",
                 }),
@@ -4405,7 +4406,7 @@ def is_gdflix_file_url(url: str) -> bool:
 
 def is_fxlinks_url(url: str) -> bool:
     parsed = urlparse(url or "")
-    return "fxlinks.rest" in parsed.netloc.lower() and parsed.path.startswith("/elinks/")
+    return "fxlinks." in parsed.netloc.lower() and "/elinks/" in parsed.path.lower()
 
 
 def is_intermediate_url(url: str) -> bool:
@@ -4488,7 +4489,7 @@ def gdflix_inner_link(file_url: str, timeout: int = 12) -> str:
 
 
 def dl_fast_inner_link(url: str, timeout: int = 12) -> str:
-    if "dl.fastdlserver.site" not in (url or ""):
+    if "fastdlserver" not in (url or "").lower():
         return ""
     now = time.time()
     cached = DFAST_LINK_CACHE.get(url)
@@ -4553,6 +4554,15 @@ def resolve_inner_link(url: str, timeout: int = 12) -> str:
     if is_usable_copyable_url(url):
         return url
 
+    # TV series fallback cards keep an fxlinks /elinks/ URL as resolve_url;
+    # resolve it through fxlinks_inner_options instead of returning 502.
+    if is_fxlinks_url(url):
+        for option in fxlinks_inner_options(url, timeout=timeout):
+            candidate_url = str(option.get("url") or "").strip()
+            if candidate_url and is_usable_copyable_url(candidate_url):
+                return candidate_url
+        return ""
+
     for resolver in (busycdn_inner_link, foxcloud_inner_link, quick_cloudpaglu_inner_link, gdflix_inner_link, dl_fast_inner_link):
         resolved = resolver(url, timeout)
         if resolved and not is_intermediate_url(resolved):
@@ -4589,7 +4599,10 @@ def fxlinks_inner_options(url: str, timeout: int = 12) -> list[dict[str, str]]:
         parser.feed(page_html)
         dl_links = [
             link for link in parser.links
-            if "dl.fastdlserver.site" in link.href or is_gdflix_file_url(link.href)
+            if link.href != url and (
+                "fastdlserver" in link.href.lower()
+                or is_gdflix_file_url(link.href)
+            )
         ]
         resolved_hrefs: set[str] = set()
         with concurrent.futures.ThreadPoolExecutor(max_workers=min(3, max(1, len(dl_links)))) as executor:
@@ -4652,7 +4665,7 @@ def fxlinks_listing_options(url: str, timeout: int = 8) -> list[dict[str, str]]:
         parser = LinkParser(url)
         parser.feed(page_html)
         for link in parser.links:
-            if "dl.fastdlserver.site" not in link.href and not is_gdflix_file_url(link.href):
+            if link.href == url or ("fastdlserver" not in link.href.lower() and not is_gdflix_file_url(link.href)):
                 continue
             label = compact_label(link.text) or compact_label(link.section)
             options.append(
@@ -5973,67 +5986,76 @@ class AppHandler(BaseHTTPRequestHandler):
                         ]
                     else:
                         listing_links = find_listing_links(candidate.url, item_quality, 12, 2_000_000)
-                    for link in listing_links:
-                        listing_options = fxlinks_listing_options(link.href, timeout=8)
-                        if not listing_options:
-                            listing_options = [
-                                {
-                                    "url": "",
-                                    "listing": link.href,
-                                    "label": compact_label(link.section, link.text),
-                                    "source": delivery_source_url,
-                                    "pending": True,
-                                }
-                            ]
-                        for option in listing_options:
-                            row = type(
-                                "MetaRow",
-                                (),
-                                {
-                                    "section": compact_label(link.section, option.get("label", "")),
-                                    "listing_link": option.get("listing") or link.href,
-                                    "landing_page": link.href,
-                                    "instant_link": option.get("listing", ""),
-                                    "final_wrapper": option.get("listing", ""),
-                                    "final_inner_url": option.get("url", ""),
-                                    "content_length": "",
-                                    "title": title,
-                                },
-                            )()
-                            best = option.get("url", "")
-                            meta = series_meta(row)
-                            size_label = size_from_text(
-                                compact_label(link.section, option.get("label", "")),
-                                item_quality,
-                            ) or "unknown"
-                            if size_label.endswith("/E"):
-                                if meta.get("kind") == "Season Zip":
-                                    size_label = "tap for size"
-                                else:
-                                    size_label = f"approx {size_label}"
-                            link_key = "|".join(
-                                str(value)
-                                for value in (
-                                    item_quality.lower(),
-                                    meta.get("season") or "",
-                                    meta.get("kind") or "",
-                                    size_label,
-                                    option.get("listing") or link.href,
+                    if listing_links:
+                        def _fetch_series_options(item_link: Any) -> list[dict[str, str]]:
+                            opts = fxlinks_listing_options(item_link.href, timeout=6)
+                            if not opts:
+                                return [
+                                    {
+                                        "url": "",
+                                        "listing": item_link.href,
+                                        "label": compact_label(item_link.section, item_link.text),
+                                        "source": delivery_source_url,
+                                        "pending": True,
+                                    }
+                                ]
+                            return opts
+
+                        with concurrent.futures.ThreadPoolExecutor(
+                            max_workers=min(6, max(1, len(listing_links)))
+                        ) as executor:
+                            results_by_link = list(executor.map(_fetch_series_options, listing_links))
+
+                        for link, listing_options in zip(listing_links, results_by_link):
+                            for option in listing_options:
+                                row = type(
+                                    "MetaRow",
+                                    (),
+                                    {
+                                        "section": compact_label(link.section, option.get("label", "")),
+                                        "listing_link": option.get("listing") or link.href,
+                                        "landing_page": link.href,
+                                        "instant_link": option.get("listing", ""),
+                                        "final_wrapper": option.get("listing", ""),
+                                        "final_inner_url": option.get("url", ""),
+                                        "content_length": "",
+                                        "title": title,
+                                    },
+                                )()
+                                best = option.get("url", "")
+                                meta = series_meta(row)
+                                size_label = size_from_text(
+                                    compact_label(link.section, option.get("label", "")),
+                                    item_quality,
+                                ) or "unknown"
+                                if size_label.endswith("/E"):
+                                    if meta.get("kind") == "Season Zip":
+                                        size_label = "tap for size"
+                                    else:
+                                        size_label = f"approx {size_label}"
+                                link_key = "|".join(
+                                    str(value)
+                                    for value in (
+                                        item_quality.lower(),
+                                        meta.get("season") or "",
+                                        meta.get("kind") or "",
+                                        size_label,
+                                        option.get("listing") or link.href,
+                                    )
                                 )
-                            )
-                            links_by_key[link_key] = {
-                                "quality": item_quality,
-                                "size": size_label,
-                                "url": best,
-                                "resolve_url": option.get("listing") or link.href,
-                                "pending": True,
-                                "source": delivery_source_url,
-                                "listing": option.get("listing") or link.href,
-                                "variant": compact_label(link.section, option.get("label", "")),
-                                "episode_exact": is_exact_episode_link(meta, requested_episode),
-                                **meta,
-                            }
-                    continue
+                                links_by_key[link_key] = {
+                                    "quality": item_quality,
+                                    "size": size_label,
+                                    "url": best,
+                                    "resolve_url": option.get("listing") or link.href,
+                                    "pending": True,
+                                    "source": delivery_source_url,
+                                    "listing": option.get("listing") or link.href,
+                                    "variant": compact_label(link.section, option.get("label", "")),
+                                    "episode_exact": is_exact_episode_link(meta, requested_episode),
+                                    **meta,
+                                }
+                        continue
                 fast_options = fast_listing_options(candidate, item_quality, timeout=6, max_options=3)
                 if fast_options:
                     for item in fast_options:
