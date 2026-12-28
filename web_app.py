@@ -1550,6 +1550,49 @@ HTML = r"""<!doctype html>
 
     .link-card-poster .pill::before { display: none; }
 
+    /* Whole Season Zip / Episode poster badge */
+    .link-card.is-zip {
+      border-color: rgba(240, 184, 64, 0.42);
+    }
+
+    .link-kind-badge {
+      position: absolute;
+      left: 9px;
+      bottom: 9px;
+      z-index: 2;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(12, 13, 17, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f4f4f5;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .link-kind-badge.zip {
+      border-color: rgba(240, 184, 64, 0.55);
+      color: var(--primary);
+    }
+
+    .chip-count {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10);
+      font-size: 10.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .filter-chip.active .chip-count {
+      background: rgba(17, 19, 24, 0.18);
+    }
+
     .link-card-body {
       display: flex;
       flex-direction: column;
@@ -1935,6 +1978,7 @@ HTML = r"""<!doctype html>
       }
       .link-card-poster { max-height: 220px; }
       .link-card-poster .pill { left: 7px; top: 7px; padding: 2px 7px; font-size: 11px; }
+      .link-kind-badge { left: 7px; bottom: 7px; padding: 2px 6px; font-size: 9px; }
       .link-index { right: 7px; top: 7px; min-width: 22px; height: 20px; font-size: 10px; }
       .link-card-body { padding: 8px 9px 9px; gap: 6px; }
       .link-meta { align-items: center; flex-wrap: wrap; gap: 4px; }
@@ -2622,8 +2666,12 @@ HTML = r"""<!doctype html>
 
     function linkType(item) {
       const kind = String(item.kind || "");
-      if (kind === "Season Zip") return "zip";
+      if (kind === "Season Zip" || kind === "Archive") return "zip";
       if (kind.startsWith("Episode")) return "episode";
+      const text = `${item.variant || ""} ${item.filename || ""}`.toLowerCase();
+      if (/\b(?:season\s*(?:zip|pack)|complete\s+(?:season|pack)|full\s+season|all\s+episodes?|batch|zip)\b/.test(text)) {
+        return "zip";
+      }
       return "file";
     }
 
@@ -2634,7 +2682,7 @@ HTML = r"""<!doctype html>
         || Boolean(state.episodeTarget)
         || items.some((item) => {
           const kind = String(item.kind || "");
-          return kind === "Season Zip" || kind.startsWith("Episode");
+          return kind === "Season Zip" || kind.startsWith("Episode") || linkType(item) === "zip";
         });
       const seasons = isEpisodic
         ? [...new Set(items.map((item) => item.season).filter(Boolean))].sort((a, b) => {
@@ -2642,9 +2690,23 @@ HTML = r"""<!doctype html>
             return num(a) - num(b);
           })
         : [];
-      if (!seasons.length) state.seasonFilter = "all";
-      const types = [...new Set(items.map(linkType).filter((type) => type !== "file" || items.length > 1))];
-      if (!seasons.length && types.length <= 1) {
+      if (!seasons.length || (state.seasonFilter !== "all" && !seasons.includes(state.seasonFilter))) {
+        state.seasonFilter = "all";
+      }
+      const seasonItems = state.seasonFilter === "all"
+        ? items
+        : items.filter((item) => item.season === state.seasonFilter);
+      const typeCounts = { zip: 0, episode: 0, file: 0 };
+      seasonItems.forEach((item) => {
+        const type = linkType(item);
+        typeCounts[type] = (typeCounts[type] || 0) + 1;
+      });
+      const availableTypes = ["zip", "episode", "file"].filter((type) => typeCounts[type] > 0);
+      if (state.typeFilter !== "all" && !availableTypes.includes(state.typeFilter)) {
+        state.typeFilter = "all";
+      }
+      const showTypeRow = availableTypes.length > 1 || (isEpisodic && typeCounts.zip > 0);
+      if (!seasons.length && !showTypeRow) {
         linkFiltersEl.innerHTML = "";
         return;
       }
@@ -2657,21 +2719,27 @@ HTML = r"""<!doctype html>
           `).join("")}
         </div>
       ` : "";
-      const typeLabels = { all: "All Types", zip: "Season Zip", episode: "Episodes", file: "Files" };
-      const typeValues = ["all", ...types.filter((value, index, list) => list.indexOf(value) === index)];
-      const typeButtons = types.length > 1 ? `
-        <div class="filter-row">
-          ${typeValues.map((type) => `
-            <button class="filter-chip ${state.typeFilter === type ? "active" : ""}" data-filter="type" data-value="${escapeHtml(type)}">
-              ${escapeHtml(typeLabels[type] || type)}
-            </button>
-          `).join("")}
+      const typeLabels = { all: "All", zip: "Season Zip", episode: "Episodes", file: "Files" };
+      const typeValues = availableTypes.length > 1 ? ["all", ...availableTypes] : availableTypes;
+      const typeButtons = showTypeRow ? `
+        <div class="filter-row" aria-label="Filter by season zip or episodes">
+          ${typeValues.map((type) => {
+            const count = type === "all" ? seasonItems.length : (typeCounts[type] || 0);
+            const active = state.typeFilter === type || (availableTypes.length === 1 && state.typeFilter === "all");
+            return `
+            <button class="filter-chip ${active ? "active" : ""}" data-filter="type" data-value="${escapeHtml(type)}">
+              ${escapeHtml(typeLabels[type] || type)}<span class="chip-count">${count}</span>
+            </button>`;
+          }).join("")}
         </div>
       ` : "";
       linkFiltersEl.innerHTML = seasonButtons + typeButtons;
       linkFiltersEl.querySelectorAll(".filter-chip").forEach((button) => {
         button.addEventListener("click", () => {
-          if (button.dataset.filter === "season") state.seasonFilter = button.dataset.value || "all";
+          if (button.dataset.filter === "season") {
+            state.seasonFilter = button.dataset.value || "all";
+            state.typeFilter = "all";
+          }
           if (button.dataset.filter === "type") state.typeFilter = button.dataset.value || "all";
           renderLinks(state.links);
         });
@@ -2716,15 +2784,22 @@ HTML = r"""<!doctype html>
         const buttonText = pending ? "Get Link" : "Copy";
         const qualityLabel = String(item.quality || "Link");
         const tier = qualityTierLabel(qualityLabel);
+        const itemKindType = linkType(item);
+        const isZipCard = itemKindType === "zip";
+        const isEpCard = itemKindType === "episode";
+        const kindBadgeText = isZipCard
+          ? "ZIP · Full Season"
+          : (isEpCard ? String(item.kind || "").replace(/^Episode\s+/i, "EP ") : "");
         const itemKey = item.resolve_url || item.url || `${item.quality}-${item.variant}-${index}`;
         return `
-        <div class="link-card">
+        <div class="link-card ${isZipCard ? "is-zip" : ""}">
           <div class="link-card-poster">
             ${activePoster
               ? `<img src="${escapeHtml(activePoster)}" alt="" loading="lazy">`
               : `<span class="link-poster-empty">${escapeHtml(qualityLabel)}</span>`}
             <span class="link-index">${String(index + 1).padStart(2, "0")}</span>
             <span class="pill">${escapeHtml(qualityLabel)}</span>
+            ${kindBadgeText ? `<span class="link-kind-badge ${isZipCard ? "zip" : ""}">${escapeHtml(kindBadgeText)}</span>` : ""}
           </div>
           <div class="link-card-body">
             <div class="link-meta">
@@ -3273,11 +3348,32 @@ def delivery_kind_metadata(*values: str) -> dict[str, str]:
         else ((episode_match.group(1) or episode_match.group(2)) if episode_match else "")
     )
     season = f"Season {int(season_number)}" if season_number else ""
+    is_zip = is_season_zip_text(text, filename, has_season=bool(season))
+    if is_zip:
+        return {"season": season, "kind": "Season Zip" if season else "Archive"}
     if episode_number:
         return {"season": season, "kind": f"Episode {int(episode_number):02d}"}
-    if filename.lower().endswith(ARCHIVE_EXTENSIONS) or re.search(r"\b(?:season\s*(?:zip|pack)|complete\s+season|batch|pack)\b", lower):
-        return {"season": season, "kind": "Season Zip" if season else "Archive"}
     return {"season": season, "kind": "Video file"}
+
+
+def is_season_zip_text(text: str, filename: str = "", has_season: bool = False) -> bool:
+    """Detect whole-season ZIP/pack labels and episode ranges like E01-E08."""
+    lower = (text or "").lower()
+    if filename and filename.lower().endswith(ARCHIVE_EXTENSIONS):
+        return True
+    if re.search(
+        r"\b(?:season\s*(?:zip|pack|batch)|complete\s+(?:season|pack)|full\s+season|all\s+episodes?|batch|zip\s*(?:pack|file)?)\b",
+        lower,
+    ):
+        return True
+    if has_season and re.search(r"\b(?:zip|pack)\b", lower):
+        return True
+    if re.search(
+        r"\b(?:e|ep|episode)\s*0*\d{1,3}\s*[-–—]+\s*(?:e|ep|episode)?\s*0*\d{1,3}\b",
+        lower,
+    ):
+        return True
+    return False
 
 
 def enrich_delivery_link(item: dict[str, Any]) -> dict[str, Any]:
@@ -3288,7 +3384,11 @@ def enrich_delivery_link(item: dict[str, Any]) -> dict[str, Any]:
     inferred = delivery_kind_metadata(*metadata_fields)
     result["filename"] = filename
     result["season"] = str(result.get("season") or inferred["season"])
-    result["kind"] = str(result.get("kind") or inferred["kind"])
+    existing_kind = str(result.get("kind") or "").strip()
+    if not existing_kind or (existing_kind == "File" and inferred["kind"] not in {"", "Video file"}):
+        result["kind"] = inferred["kind"]
+    else:
+        result["kind"] = existing_kind
     size = str(result.get("size") or "").strip()
     if size.lower() in {"", "verified", "unknown", "size unknown"}:
         header_size = human_size(str(result.get("content_length") or ""))
@@ -4842,11 +4942,12 @@ def series_meta(row: Any) -> dict[str, str]:
     if episode_match:
         episode = episode_match.group(1) or episode_match.group(2) or ""
 
-    lower_text = text.lower()
-    if episode:
-        kind = f"Episode {int(episode):02d}"
-    elif "season zip" in lower_text or "season pack" in lower_text or "batch" in lower_text:
+    filename = delivery_filename(row.listing_link or "") or delivery_filename(row.instant_link or "")
+    if is_season_zip_text(text, filename, has_season=bool(season)):
         kind = "Season Zip"
+        episode = ""
+    elif episode:
+        kind = f"Episode {int(episode):02d}"
     elif not season:
         kind = ""
     else:

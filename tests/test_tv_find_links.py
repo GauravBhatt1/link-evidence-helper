@@ -45,6 +45,45 @@ class TvFindLinksTests(unittest.TestCase):
         self.assertIn("button.dataset.quality || chosenVariantQuality() || state.quality", web_app.HTML)
         self.assertIn('data-quality="${escapeHtml(qualityLabel)}"', web_app.HTML)
 
+    def test_series_meta_detects_season_zip_before_episode_range(self):
+        for section in (
+            "Season 1 | 720p Complete Pack [E01-E08]",
+            "Season 1 | 1080p G-Direct [Zip]",
+            "Season 2 | 720p Full Season",
+            "Season 3 | 1080p All Episodes",
+        ):
+            with self.subTest(section=section):
+                row = type("MetaRow", (), {
+                    "section": section,
+                    "listing_link": "https://fxlinks.sbs/elinks/abc/",
+                    "instant_link": "",
+                })()
+                meta = web_app.series_meta(row)
+                self.assertEqual(meta["kind"], "Season Zip")
+                self.assertEqual(meta["episode"], "")
+
+        single_ep = type("MetaRow", (), {
+            "section": "Season 1 | 720p Episode 03",
+            "listing_link": "https://fxlinks.sbs/elinks/ep3/",
+            "instant_link": "",
+        })()
+        self.assertEqual(web_app.series_meta(single_ep)["kind"], "Episode 03")
+
+    def test_movie_with_pack_in_title_stays_video_file(self):
+        meta = web_app.delivery_kind_metadata("The.Wolf.Pack.2024.1080p.WEB-DL.mkv")
+        self.assertEqual(meta["kind"], "Video file")
+        self.assertEqual(meta["season"], "")
+
+    def test_enrich_delivery_link_upgrades_generic_file_to_season_zip(self):
+        item = web_app.enrich_delivery_link({
+            "season": "Season 1",
+            "kind": "File",
+            "variant": "Season 1 1080p [Zip] 8.4 GB",
+            "url": "https://cdn.example/opaque",
+            "size": "8.4 GB",
+        })
+        self.assertEqual(item["kind"], "Season Zip")
+
 
 if __name__ == "__main__":
     unittest.main()
