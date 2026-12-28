@@ -277,30 +277,31 @@ HTML = r"""<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Search movies and series, check library availability, choose release and quality, and retrieve verified delivery links.">
-  <meta name="theme-color" content="#08090c">
+  <meta name="theme-color" content="#0c0d11">
   <title>FREEMIUM INDEX</title>
   <style>
     /* =====================================================================
-       FREEMIUM INDEX — Obsidian Cinema Console (Built from scratch)
-       Palette: Deep Obsidian + Charcoal + Warm Alabaster + Cinema Amber
+       FREEMIUM INDEX — Cinema Gold Console (FrameVault-inspired)
+       Palette: Deep Charcoal + Elevated Slate + Warm Cinema Gold
        ===================================================================== */
     :root {
       color-scheme: dark;
-      --bg: #08090c;
-      --rail: #0c0e13;
-      --surface: #12151c;
-      --surface-elevated: #171b24;
-      --surface-hover: #1d222e;
-      --surface-sunken: #0a0c10;
-      --line: rgba(255, 255, 255, 0.08);
-      --line-strong: rgba(255, 255, 255, 0.16);
-      --ink: #f4f4f5;
-      --ink-secondary: #a1a1aa;
-      --ink-muted: #71717a;
-      --primary: #f4f4f5;
-      --primary-ink: #09090b;
-      --amber: #e5a93c;
-      --amber-soft: rgba(229, 169, 60, 0.14);
+      --bg: #0c0d11;
+      --rail: #101218;
+      --surface: #151720;
+      --surface-elevated: #1c1f2b;
+      --surface-hover: #232736;
+      --surface-sunken: #0f1117;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.17);
+      --ink: #f5f5f7;
+      --ink-secondary: #a8adba;
+      --ink-muted: #767c8c;
+      --primary: #f0b840;
+      --primary-hover: #f7c95f;
+      --primary-ink: #111318;
+      --amber: #f0b840;
+      --amber-soft: rgba(240, 184, 64, 0.14);
       --emerald: #34d399;
       --emerald-soft: rgba(52, 211, 153, 0.13);
       --coral: #f87171;
@@ -310,8 +311,8 @@ HTML = r"""<!doctype html>
       --r-md: 12px;
       --r-lg: 16px;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
-      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.38);
-      --shadow-pop: 0 24px 64px rgba(0, 0, 0, 0.62);
+      --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.44);
+      --shadow-pop: 0 28px 72px rgba(0, 0, 0, 0.68);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -321,7 +322,7 @@ HTML = r"""<!doctype html>
     body {
       min-height: 100vh;
       background:
-        radial-gradient(ellipse 70% 45% at 62% -10%, rgba(229, 169, 60, 0.06), transparent 68%),
+        radial-gradient(ellipse 75% 42% at 58% -8%, rgba(240, 184, 64, 0.065), transparent 70%),
         var(--bg);
       color: var(--ink);
       font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -334,7 +335,7 @@ HTML = r"""<!doctype html>
 
     button { cursor: pointer; }
 
-    ::selection { background: rgba(229, 169, 60, 0.28); color: #fff; }
+    ::selection { background: rgba(240, 184, 64, 0.28); color: #fff; }
 
     /* Unused ambient layer kept hidden for DOM compatibility */
     .wallpaper-bg { display: none; }
@@ -795,7 +796,7 @@ HTML = r"""<!doctype html>
       transition: opacity 140ms var(--ease), transform 120ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease);
     }
 
-    .btn:hover:not(:disabled) { opacity: 0.9; }
+    .btn:hover:not(:disabled) { background: var(--primary-hover); }
     .btn:active:not(:disabled) { transform: translateY(1px); }
 
     .btn.secondary {
@@ -1286,8 +1287,7 @@ HTML = r"""<!doctype html>
     }
 
     .link-actions .btn.copy:hover:not(:disabled) {
-      opacity: 0.9;
-      background: var(--primary);
+      background: var(--primary-hover);
       color: var(--primary-ink);
     }
 
@@ -1573,59 +1573,67 @@ HTML = r"""<!doctype html>
     .library-detail.open { display: block; }
 
     .detail-sheet {
-      width: min(920px, 100%);
+      width: min(1020px, 100%);
       margin: 0 auto;
       overflow: hidden;
       border: 1px solid var(--line-strong);
-      border-radius: var(--r-lg);
+      border-radius: 18px;
       background: var(--surface);
       box-shadow: var(--shadow-pop);
     }
 
     .detail-hero {
       position: relative;
-      min-height: 270px;
+      min-height: 280px;
       display: grid;
-      grid-template-columns: 152px 1fr;
-      gap: 22px;
-      align-items: end;
-      padding: 26px;
-      background: #10131a center / cover no-repeat;
+      grid-template-columns: 156px 1fr;
+      gap: 24px;
+      align-items: center;
+      padding: 28px 30px;
+      background: #101218 center / cover no-repeat;
     }
 
     .detail-hero::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(12, 14, 19, 0.48), rgba(18, 21, 28, 0.98));
+      background: linear-gradient(180deg, rgba(16, 18, 24, 0.72), rgba(21, 23, 32, 0.98));
     }
 
     .detail-hero > * { position: relative; }
 
     .detail-poster {
-      width: 152px;
-      border-radius: 10px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      width: 156px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
     }
 
     .detail-title {
-      margin: 0 0 6px;
-      font-size: 30px;
-      font-weight: 700;
+      margin: 0 0 8px;
+      font-size: 32px;
+      font-weight: 800;
       letter-spacing: -0.03em;
-      line-height: 1.1;
+      line-height: 1.08;
+      color: var(--ink);
+    }
+
+    .detail-hero .library-card-meta {
+      color: var(--amber);
+      font-size: 13px;
+      font-weight: 550;
     }
 
     .detail-overview {
-      max-width: 620px;
-      margin: 10px 0 16px;
-      color: #d4d4d8;
+      max-width: 640px;
+      margin: 12px 0 18px;
+      color: var(--ink-secondary);
       font-size: 14px;
-      line-height: 1.6;
+      line-height: 1.62;
     }
 
-    .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .detail-actions .btn { min-height: 36px; padding: 7px 14px; font-size: 13px; }
+    .detail-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .detail-actions .btn { min-height: 40px; padding: 8px 18px; border-radius: 10px; font-size: 13.5px; }
 
     .detail-body { padding: 24px; }
     .detail-section { margin: 0 0 22px; }
