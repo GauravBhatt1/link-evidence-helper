@@ -1,0 +1,28 @@
+# Portable Docker Compose file for a fresh VPS install (no hardcoded /home/ubuntu paths).
+# Start with: docker compose -f docker-compose.fresh.yml up -d --build
+# Optional: create a .env file in this directory (e.g. TMDB_API_KEY, JELLYFIN_URL,
+# JELLYFIN_API_KEY, ADMIN_TOKEN, BOLLYFLIX_SITES). It is loaded automatically if present.
+services:
+  app:
+    build: .
+    image: report-link-tools:integrated
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_DATA_DIR: /data
+      LIBRARY_DB_PATH: /data/library.db
+      BOLLYFLIX_SITES: ${BOLLYFLIX_SITES:-https://new.bollyflix.ng}
+    ports:
+      - "8765:8765"
+    volumes:
+      - report_link_data:/data
+      # Uncomment and adjust if you want local media scanning or Jellyfin integration:
+      # - ./media:/media
+      # - /path/to/jellyfin/data/jellyfin.db:/home/ubuntu/Config/Jellyfin/data/data/jellyfin.db:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  report_link_data:
