@@ -406,21 +406,20 @@ HTML = r"""<!doctype html>
 
     .status {
       display: inline-flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
       width: 100%;
       min-height: 34px;
-      padding: 7px 11px;
+      padding: 8px 11px;
       border-radius: var(--r-sm);
       border: 1px solid var(--line);
       background: var(--surface);
       color: var(--ink-secondary);
       font-size: 12px;
       font-weight: 500;
+      line-height: 1.35;
       font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
     }
 
     .status::before {
@@ -428,6 +427,7 @@ HTML = r"""<!doctype html>
       flex: 0 0 7px;
       width: 7px;
       height: 7px;
+      margin-top: 4px;
       border-radius: 50%;
       background: var(--emerald);
     }
@@ -1122,13 +1122,19 @@ HTML = r"""<!doctype html>
     }
 
     /* ---- Inline Delivery Links ---- */
-    .delivery-links-slot { display: grid; }
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .delivery-links-slot { display: grid; margin-top: 4px; }
 
     .links-panel {
       border: 1px solid var(--line);
-      border-radius: var(--r-md);
+      border-radius: 14px;
       background: var(--surface);
       overflow: hidden;
+      animation: rowIn 220ms var(--ease);
     }
 
     .links-panel .panel-head {
@@ -1137,18 +1143,18 @@ HTML = r"""<!doctype html>
       justify-content: space-between;
       gap: 10px;
       min-height: 44px;
-      padding: 10px 16px;
+      padding: 10px 18px;
       border-bottom: 1px solid var(--line);
-      background: var(--surface-elevated);
+      background: rgba(255, 255, 255, 0.02);
     }
 
     .links-panel .panel-head h2 {
       margin: 0;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: var(--ink);
+      color: var(--ink-secondary);
     }
 
     .links-panel .panel-body { padding: 0; }
@@ -1156,7 +1162,7 @@ HTML = r"""<!doctype html>
     .filters {
       display: grid;
       gap: 8px;
-      padding: 10px 14px;
+      padding: 10px 16px;
       border-bottom: 1px solid var(--line);
       background: var(--surface-sunken);
     }
@@ -1165,11 +1171,11 @@ HTML = r"""<!doctype html>
     .filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
 
     .filter-chip {
-      min-height: 30px;
-      padding: 4px 11px;
+      min-height: 28px;
+      padding: 4px 12px;
       border: 1px solid var(--line);
       border-radius: 999px;
-      background: var(--surface);
+      background: transparent;
       color: var(--ink-secondary);
       font-size: 12px;
       font-weight: 550;
@@ -1177,27 +1183,34 @@ HTML = r"""<!doctype html>
     }
 
     .filter-chip:hover { border-color: var(--line-strong); color: var(--ink); }
-    .filter-chip.active { border-color: var(--amber); background: var(--amber-soft); color: #fef3c7; }
+    .filter-chip.active { border-color: var(--primary); background: var(--primary); color: var(--primary-ink); }
 
-    .link-list { display: grid; }
+    .link-list {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+    }
 
     .link-card {
+      display: grid;
+      gap: 9px;
       padding: 14px 16px;
-      border-bottom: 1px solid var(--line);
-      border-left: 3px solid var(--emerald);
-      background: var(--surface);
-      transition: background-color 140ms var(--ease);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      transition: border-color 160ms var(--ease), background-color 160ms var(--ease), transform 160ms var(--ease);
     }
-    .link-card:last-child { border-bottom: 0; }
-    .link-card:hover { background: var(--surface-elevated); }
+    .link-card:hover {
+      border-color: var(--line-strong);
+      background: var(--surface-hover);
+    }
 
     .link-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 8px;
-      font-size: 12.5px;
+      font-size: 13px;
     }
 
     .link-main {
@@ -1205,39 +1218,121 @@ HTML = r"""<!doctype html>
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
       color: var(--ink-secondary);
     }
 
-    .pill {
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--emerald-soft);
-      color: var(--emerald);
+    .link-index {
+      display: inline-grid;
+      place-items: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ink-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 11px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
 
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .link-size {
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+
     .link-quality { color: var(--ink); font-weight: 700; }
 
-    .link-actions { display: flex; gap: 6px; flex: 0 0 auto; }
-    .link-actions .btn { min-height: 34px; padding: 6px 11px; font-size: 12.5px; }
+    .link-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+
+    .link-actions .btn {
+      min-height: 34px;
+      padding: 6px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .link-actions .btn.copy {
+      background: var(--primary);
+      border-color: transparent;
+      color: var(--primary-ink);
+      min-width: 72px;
+    }
+
+    .link-actions .btn.copy:hover:not(:disabled) {
+      opacity: 0.9;
+      background: var(--primary);
+      color: var(--primary-ink);
+    }
+
+    .link-actions .btn.icon-btn {
+      width: 34px;
+      min-width: 34px;
+      min-height: 34px;
+      padding: 0;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--line);
+      color: var(--ink-secondary);
+    }
+
+    .link-actions .btn.icon-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
 
     .link-variant {
-      margin: 0 0 8px;
-      color: var(--ink-secondary);
-      font-size: 12.5px;
+      margin: 0;
+      color: #d4d4d8;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.4;
       overflow-wrap: anywhere;
     }
 
-    .link-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+    .link-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 0;
+    }
 
     .tag {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       padding: 2px 8px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--surface-sunken);
+      border: 0;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.055);
       color: var(--ink-secondary);
       font-size: 11px;
       font-weight: 500;
@@ -1245,17 +1340,31 @@ HTML = r"""<!doctype html>
 
     .url-box {
       width: 100%;
-      min-height: 38px;
-      max-height: 60px;
-      resize: none;
-      padding: 8px 11px;
+      height: 36px;
+      min-height: 36px;
+      padding: 0 12px;
       border: 1px solid var(--line);
-      border-radius: var(--r-sm);
+      border-radius: 8px;
       background: var(--surface-sunken);
-      color: var(--ink-secondary);
+      color: var(--ink-muted);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 12px;
-      overflow-wrap: anywhere;
+      font-size: 11.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: text;
+      transition: border-color 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .url-box:hover {
+      border-color: var(--line-strong);
+      color: var(--ink-secondary);
+    }
+
+    .url-box:focus {
+      border-color: rgba(229, 169, 60, 0.55);
+      color: var(--ink);
+      box-shadow: 0 0 0 2px rgba(229, 169, 60, 0.12);
     }
 
     .pending-note {
@@ -1807,7 +1916,8 @@ HTML = r"""<!doctype html>
         -webkit-backdrop-filter: blur(14px);
       }
 
-      .status { width: auto; min-height: 28px; padding: 4px 10px; font-size: 11px; }
+      .status { width: auto; max-width: 58vw; align-items: center; min-height: 28px; padding: 4px 10px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .status::before { margin-top: 0; }
       .app-nav { display: none; }
 
       /* Native Fixed Bottom Tab Bar */
@@ -2696,13 +2806,13 @@ HTML = r"""<!doctype html>
         <div class="link-card">
           <div class="link-meta">
             <span class="link-main">
-              <span>${index + 1}.</span>
+              <span class="link-index">${String(index + 1).padStart(2, "0")}</span>
               <span class="pill">${escapeHtml(item.quality)}</span>
               <span class="link-size">${escapeHtml(item.size)}</span>
             </span>
             <span class="link-actions">
               <button
-                class="btn secondary copy"
+                class="btn copy"
                 data-key="${escapeHtml(itemKey)}"
                 data-url="${escapeHtml(item.url)}"
                 data-resolve="${escapeHtml(item.resolve_url || "")}"
@@ -2732,21 +2842,21 @@ HTML = r"""<!doctype html>
               </button>
             </span>
           </div>
-          ${(item.source_name || item.provider || item.confidence || item.season || item.kind) ? `
+          ${item.variant ? `<div class="link-variant">${escapeHtml(item.variant)}</div>` : ""}
+          ${(item.source_name || item.provider || item.confidence || item.season || item.kind || fileName) ? `
             <div class="link-tags">
-              ${item.source_name ? `<span class="tag">Source: ${escapeHtml(item.source_name)}</span>` : ""}
-              ${item.provider ? `<span class="tag">Provider: ${escapeHtml(item.provider)}</span>` : ""}
-              ${item.confidence ? `<span class="tag">Confidence: ${escapeHtml(item.confidence)}</span>` : ""}
+              ${item.source_name ? `<span class="tag">${escapeHtml(item.source_name)}</span>` : ""}
+              ${item.provider ? `<span class="tag">${escapeHtml(item.provider)}</span>` : ""}
+              ${item.confidence ? `<span class="tag">${escapeHtml(item.confidence)}</span>` : ""}
               ${item.season ? `<span class="tag">${escapeHtml(item.season)}</span>` : ""}
+              ${fileName ? `<span class="tag" title="${escapeHtml(fileName)}">${escapeHtml(fileName)}</span>` : ""}
               ${item.kind ? `<span class="tag">${escapeHtml(item.kind)}</span>` : ""}
-              ${fileName ? `<span class="tag" title="${escapeHtml(fileName)}">File: ${escapeHtml(fileName)}</span>` : ""}
             </div>
           ` : ""}
-          ${item.variant ? `<div class="link-variant">${escapeHtml(item.variant)}</div>` : ""}
-          ${item.page_url ? `<div class="link-variant">Page: ${escapeHtml(item.page_url)}</div>` : ""}
+          ${item.page_url ? `<div class="link-variant">${escapeHtml(item.page_url)}</div>` : ""}
           ${pending
             ? `<div class="pending-note">${escapeHtml(displayUrl)}</div>`
-            : `<textarea class="url-box" readonly>${escapeHtml(displayUrl)}</textarea>`}
+            : `<input type="text" class="url-box" readonly value="${escapeHtml(displayUrl)}" aria-label="Direct download URL" onclick="this.select()">`}
         </div>
       `;
       }).join("");
