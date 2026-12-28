@@ -30,21 +30,22 @@ class UiStructureTests(unittest.TestCase):
         self.assertEqual(query.get("aria-label"), "Search title")
         self.assertEqual(search["tag"], "button")
 
-    def test_navigation_and_mobile_menu_are_connected_accessibly(self):
-        mobile_menu = self.page.by_id["mobileMoreMenu"]
-        more = self.page.by_id["mobileMoreBtn"]
+    def test_removed_library_and_admin_navigation_are_absent(self):
+        for removed_id in ("appNav", "bottomNav", "mobileMoreMenu", "mobileMoreBtn", "libraryView", "libraryDetail"):
+            self.assertNotIn(removed_id, self.page.by_id)
         desktop_views = {button["data-view"] for button in self.page.buttons if button.get("data-view")}
-        self.assertEqual(more.get("aria-controls"), mobile_menu.get("id"))
-        self.assertEqual(more.get("aria-expanded"), "false")
-        self.assertTrue({"search", "movies", "tv", "missing", "recent", "admin"} <= desktop_views)
-        self.assertNotIn("sources", desktop_views)
+        self.assertEqual(desktop_views, set())
+        for removed_label in ("Recently Added", "Add Root Folder", "Use This Folder", "Remove from library configuration"):
+            self.assertNotIn(removed_label, web_app.HTML)
+        self.assertNotIn('data-view="movies"', web_app.HTML)
+        self.assertNotIn('data-view="tv"', web_app.HTML)
+        self.assertNotIn('data-view="missing"', web_app.HTML)
+        self.assertNotIn('data-view="recent"', web_app.HTML)
+        self.assertNotIn('data-view="admin"', web_app.HTML)
 
-    def test_dynamic_regions_are_announced_and_modal_is_a_dialog(self):
+    def test_dynamic_regions_are_announced(self):
         self.assertEqual(self.page.by_id["toast"].get("role"), "status")
         self.assertEqual(self.page.by_id["progressWrap"].get("aria-live"), "polite")
-        detail = self.page.by_id["libraryDetail"]
-        self.assertEqual(detail.get("role"), "dialog")
-        self.assertEqual(detail.get("aria-modal"), "true")
 
     def test_movie_results_use_the_content_card_as_the_only_workspace(self):
         self.assertIn("state.contents = Array.isArray(body.contents) ? body.contents : []", web_app.HTML)
@@ -78,15 +79,3 @@ class UiStructureTests(unittest.TestCase):
         self.assertIn(".poster-card span", web_app.HTML)
         self.assertNotIn(".candidate span", web_app.HTML)
 
-    def test_admin_lock_does_not_persist_plain_password_and_uses_existing_header(self):
-        self.assertIn("let adminPassword = \"\"", web_app.HTML)
-        self.assertNotIn('sessionStorage.getItem("adminPassword")', web_app.HTML)
-        self.assertNotIn('sessionStorage.setItem("adminPassword"', web_app.HTML)
-        self.assertIn("Incorrect password", web_app.HTML)
-        self.assertIn('"x-admin-password": adminPassword', web_app.HTML)
-
-    def test_admin_contains_root_folder_picker_and_sources_are_not_public(self):
-        self.assertIn("Add Root Folder", web_app.HTML)
-        self.assertIn("Use This Folder", web_app.HTML)
-        self.assertIn("Remove from library configuration", web_app.HTML)
-        self.assertNotIn('<button data-view="sources">Sources</button>', web_app.HTML)

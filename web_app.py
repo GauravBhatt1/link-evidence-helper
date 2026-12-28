@@ -306,7 +306,6 @@ HTML = r"""<!doctype html>
       --emerald-soft: rgba(52, 211, 153, 0.13);
       --coral: #f87171;
       --coral-soft: rgba(248, 113, 113, 0.12);
-      --rail-w: 236px;
       --r-sm: 8px;
       --r-md: 12px;
       --r-lg: 16px;
@@ -353,25 +352,28 @@ HTML = r"""<!doctype html>
     }
 
     /* =====================================================================
-       App Shell: Fixed Left Rail (Desktop) + Spacious Stage
+       App Shell: Minimal Obsidian Top Header + Spacious Search Stage
        ===================================================================== */
     .shell {
       min-height: 100vh;
-      padding: 0 0 0 var(--rail-w);
+      padding: 0 0 48px;
     }
 
     .topbar {
-      position: fixed;
-      inset: 0 auto 0 0;
+      position: sticky;
+      top: 0;
       z-index: 30;
-      width: var(--rail-w);
+      width: 100%;
+      min-height: 62px;
       display: flex;
-      flex-direction: column;
+      align-items: center;
       justify-content: space-between;
-      align-items: stretch;
-      padding: 24px 18px 20px;
-      background: var(--rail);
-      border-right: 1px solid var(--line);
+      gap: 16px;
+      padding: 10px 24px;
+      background: rgba(12, 13, 17, 0.88);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
     }
 
     .brand {
@@ -389,8 +391,8 @@ HTML = r"""<!doctype html>
       place-items: center;
       border-radius: 9px;
       background: linear-gradient(145deg, #24211a, #14161b);
-      border: 1px solid rgba(229, 169, 60, 0.34);
-      color: var(--amber);
+      border: 1px solid rgba(240, 184, 64, 0.34);
+      color: var(--primary);
     }
 
     .brand h1 {
@@ -407,20 +409,23 @@ HTML = r"""<!doctype html>
 
     .status {
       display: inline-flex;
-      align-items: flex-start;
+      align-items: center;
       gap: 8px;
-      width: 100%;
-      min-height: 34px;
-      padding: 8px 11px;
-      border-radius: var(--r-sm);
+      width: auto;
+      max-width: 46vw;
+      min-height: 30px;
+      padding: 5px 12px;
+      border-radius: 999px;
       border: 1px solid var(--line);
       background: var(--surface);
       color: var(--ink-secondary);
       font-size: 12px;
       font-weight: 500;
-      line-height: 1.35;
+      line-height: 1.3;
       font-variant-numeric: tabular-nums;
-      overflow-wrap: anywhere;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .status::before {
@@ -428,7 +433,6 @@ HTML = r"""<!doctype html>
       flex: 0 0 7px;
       width: 7px;
       height: 7px;
-      margin-top: 4px;
       border-radius: 50%;
       background: var(--emerald);
     }
@@ -443,108 +447,10 @@ HTML = r"""<!doctype html>
 
     .workspace-bar { display: none; }
 
-    /* Desktop Left Navigation Rail */
-    .app-nav {
-      position: fixed;
-      top: 86px;
-      left: 0;
-      z-index: 35;
-      width: var(--rail-w);
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      padding: 0 12px;
-    }
-
-    .app-nav button {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      width: 100%;
-      min-height: 40px;
-      padding: 8px 12px;
-      border: 0;
-      border-radius: 9px;
-      background: transparent;
-      color: var(--ink-secondary);
-      font-size: 13.5px;
-      font-weight: 500;
-      text-align: left;
-      transition: background-color 140ms var(--ease), color 140ms var(--ease);
-    }
-
-    .app-nav button::before {
-      content: "";
-      flex: 0 0 16px;
-      width: 16px;
-      height: 16px;
-      background-color: currentColor;
-      opacity: 0.72;
-      -webkit-mask-size: contain;
-      mask-size: contain;
-      -webkit-mask-repeat: no-repeat;
-      mask-repeat: no-repeat;
-      -webkit-mask-position: center;
-      mask-position: center;
-    }
-
-    .app-nav button[data-view="search"]::before {
-      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
-      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
-    }
-    .app-nav button[data-view="movies"]::before {
-      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M7 3v18M17 3v18M3 12h18M3 7.5h4M3 16.5h4M17 7.5h4M17 16.5h4'/%3E%3C/svg%3E");
-      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M7 3v18M17 3v18M3 12h18M3 7.5h4M3 16.5h4M17 7.5h4M17 16.5h4'/%3E%3C/svg%3E");
-    }
-    .app-nav button[data-view="tv"]::before {
-      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='14' x='2' y='7' rx='2'/%3E%3Cpath d='m17 2-5 5-5-5'/%3E%3C/svg%3E");
-      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='14' x='2' y='7' rx='2'/%3E%3Cpath d='m17 2-5 5-5-5'/%3E%3C/svg%3E");
-    }
-    .app-nav button[data-view="missing"]::before {
-      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v4M12 16h.01'/%3E%3C/svg%3E");
-      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v4M12 16h.01'/%3E%3C/svg%3E");
-    }
-    .app-nav button[data-view="recent"]::before {
-      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
-      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
-    }
-    .app-nav button[data-view="admin"]::before {
-      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.6a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.6a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2Z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
-      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.6a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.6a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2Z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
-    }
-
-    .app-nav button[data-view="admin"] {
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--line);
-      border-radius: 0 0 9px 9px;
-    }
-
-    .app-nav button:hover {
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--ink);
-    }
-
-    .app-nav button.active {
-      background: var(--surface-elevated);
-      color: var(--ink);
-      font-weight: 600;
-      box-shadow: inset 0 0 0 1px var(--line-strong);
-    }
-
-    .app-nav button.active::before {
-      color: var(--amber);
-      opacity: 1;
-    }
-
-    .bottom-nav,
-    .mobile-more-menu { display: none; }
-
     /* =====================================================================
        Main Content Stage
        ===================================================================== */
-    .search-workspace,
-    .library-view {
+    .search-workspace {
       width: 100%;
       max-width: 1080px;
       margin: 0 auto;
@@ -1659,443 +1565,16 @@ HTML = r"""<!doctype html>
     }
 
     /* =====================================================================
-       Library Poster Wall & Detail Modal
-       ===================================================================== */
-    .library-view { display: none; }
-    .library-view.active { display: block; }
-
-    .library-toolbar {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-
-    .library-toolbar h2 {
-      margin: 0 auto 0 0;
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: var(--ink);
-    }
-
-    .library-stats { display: flex; gap: 6px; flex-wrap: wrap; }
-
-    .library-stat {
-      padding: 4px 10px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--surface);
-      color: var(--ink-secondary);
-      font-size: 12px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .library-filters {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 20px;
-      padding: 10px;
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-      background: var(--surface);
-    }
-
-    .library-filters input,
-    .library-filters select {
-      flex: 0 0 auto;
-      width: auto;
-      min-width: 140px;
-      max-width: 220px;
-      min-height: 36px;
-      padding: 6px 10px;
-      font-size: 13px;
-    }
-
-    .library-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-      gap: 18px;
-    }
-
-    .library-card {
-      min-width: 0;
-      padding: 0;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-      background: var(--surface);
-      text-align: left;
-      transition: transform 200ms var(--ease), border-color 180ms var(--ease), box-shadow 200ms var(--ease);
-    }
-
-    .library-card:hover {
-      transform: translateY(-4px);
-      border-color: var(--line-strong);
-      box-shadow: var(--shadow-card);
-    }
-
-    .library-poster {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 2 / 3;
-      display: grid;
-      overflow: hidden;
-      background: linear-gradient(155deg, #181c26, #0d0f14);
-    }
-
-    .library-card img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 320ms var(--ease);
-    }
-
-    .library-card:hover img { transform: scale(1.04); }
-
-    .library-placeholder {
-      display: grid;
-      place-items: center;
-      align-content: center;
-      gap: 6px;
-      padding: 12px;
-      color: var(--ink-muted);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      text-align: center;
-    }
-
-    .library-card-copy {
-      display: grid;
-      gap: 5px;
-      padding: 11px 12px 12px;
-    }
-
-    .library-card-title {
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-      font-size: 13.5px;
-      font-weight: 650;
-      color: var(--ink);
-    }
-
-    .library-card-meta {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      color: var(--ink-muted);
-      font-size: 11.5px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .status-badge {
-      display: inline-flex;
-      width: max-content;
-      padding: 2px 7px;
-      border-radius: 5px;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-    }
-    .status-badge.available, .status-badge.complete { background: var(--emerald-soft); color: #a7f3d0; }
-    .status-badge.partial { background: var(--amber-soft); color: #fde68a; }
-    .status-badge.missing { background: var(--coral-soft); color: #fecaca; }
-    .status-badge.match { background: rgba(255, 255, 255, 0.08); color: var(--ink-secondary); }
-
-    #loadMore { grid-column: 1 / -1; min-height: 46px; }
-
-    .library-empty {
-      padding: 56px 20px;
-      border: 1px dashed var(--line-strong);
-      border-radius: var(--r-md);
-      background: var(--surface-sunken);
-      color: var(--ink-muted);
-      text-align: center;
-    }
-
-    /* Detail Modal */
-    .library-detail {
-      position: fixed;
-      inset: 0;
-      z-index: 90;
-      display: none;
-      padding: 28px;
-      overflow: auto;
-      background: rgba(4, 5, 8, 0.84);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
-    .library-detail.open { display: block; }
-
-    .detail-sheet {
-      width: min(1020px, 100%);
-      margin: 0 auto;
-      overflow: hidden;
-      border: 1px solid var(--line-strong);
-      border-radius: 18px;
-      background: var(--surface);
-      box-shadow: var(--shadow-pop);
-    }
-
-    .detail-hero {
-      position: relative;
-      min-height: 280px;
-      display: grid;
-      grid-template-columns: 156px 1fr;
-      gap: 24px;
-      align-items: center;
-      padding: 28px 30px;
-      background: #101218 center / cover no-repeat;
-    }
-
-    .detail-hero::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(16, 18, 24, 0.72), rgba(21, 23, 32, 0.98));
-    }
-
-    .detail-hero > * { position: relative; }
-
-    .detail-poster {
-      width: 156px;
-      border-radius: 12px;
-      border: 1px solid var(--line-strong);
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
-    }
-
-    .detail-title {
-      margin: 0 0 8px;
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.08;
-      color: var(--ink);
-    }
-
-    .detail-hero .library-card-meta {
-      color: var(--amber);
-      font-size: 13px;
-      font-weight: 550;
-    }
-
-    .detail-overview {
-      max-width: 640px;
-      margin: 12px 0 18px;
-      color: var(--ink-secondary);
-      font-size: 14px;
-      line-height: 1.62;
-    }
-
-    .detail-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-    .detail-actions .btn { min-height: 40px; padding: 8px 18px; border-radius: 10px; font-size: 13.5px; }
-
-    .detail-body { padding: 24px; }
-    .detail-section { margin: 0 0 22px; }
-    .detail-section h3 { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-secondary); }
-
-    .file-list, .episode-list { display: grid; gap: 6px; }
-    .episode-entry { display: grid; gap: 6px; }
-
-    .file-row, .episode-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border: 1px solid var(--line);
-      border-radius: var(--r-sm);
-      background: var(--surface-elevated);
-      font-size: 12.5px;
-    }
-
-    .episode-row.available { border-color: rgba(52, 211, 153, 0.34); background: linear-gradient(90deg, rgba(16, 185, 129, 0.14), var(--surface-elevated)); }
-    .episode-row.missing { border-color: rgba(229, 169, 60, 0.34); background: linear-gradient(90deg, rgba(229, 169, 60, 0.13), var(--surface-elevated)); }
-    .episode-row-actions { display: flex; gap: 6px; }
-    .episode-row-actions button { min-height: 32px; padding: 5px 10px; font-size: 12px; }
-    .episode-link-result:empty { display: none; }
-
-    .season-accordion {
-      margin-bottom: 8px;
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-      background: var(--surface-sunken);
-      overflow: hidden;
-    }
-    .season-accordion summary { padding: 12px 14px; cursor: pointer; font-weight: 600; font-size: 13.5px; }
-    .season-accordion .episode-list { padding: 0 12px 12px; }
-    .season-zip-tools { display: grid; gap: 6px; padding: 0 12px 12px; border-bottom: 1px solid var(--line); }
-    .season-zip-find { justify-self: start; min-height: 32px; padding: 5px 10px; font-size: 12px; }
-    .season-zip-result:empty { display: none; }
-
-    .import-match { padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface-sunken); }
-    .import-match-copy { margin: 0 0 10px; color: var(--ink-secondary); font-size: 12.5px; }
-    .match-search { display: flex; gap: 8px; }
-    .tmdb-results, .rename-preview { display: grid; gap: 8px; margin-top: 10px; }
-    .tmdb-choice { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); text-align: left; }
-    .tmdb-choice:hover { border-color: var(--amber); background: var(--surface-elevated); }
-    .tmdb-choice img, .tmdb-poster-placeholder { width: 34px; height: 46px; border-radius: 4px; object-fit: cover; background: var(--surface-elevated); }
-    .tmdb-choice small { color: var(--ink-muted); }
-    .rename-preview { padding: 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); }
-    .rename-move { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; color: var(--ink-secondary); font-size: 12px; word-break: break-word; }
-    .rename-confirm { display: flex; gap: 8px; align-items: flex-start; color: #fde68a; font-size: 12.5px; }
-    .rename-confirm input { width: auto; min-height: 18px; margin-top: 2px; }
-
-    /* =====================================================================
-       Admin Console & Sources
-       ===================================================================== */
-    .admin-tabs {
-      display: flex;
-      gap: 4px;
-      overflow-x: auto;
-      padding: 4px;
-      margin-bottom: 20px;
-      width: max-content;
-      max-width: 100%;
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-      background: var(--surface);
-    }
-
-    .admin-tabs button {
-      flex: 0 0 auto;
-      min-height: 34px;
-      padding: 6px 13px;
-      border: 0;
-      border-radius: 7px;
-      background: transparent;
-      color: var(--ink-secondary);
-      font-size: 13px;
-      font-weight: 550;
-      transition: background-color 140ms var(--ease), color 140ms var(--ease);
-    }
-
-    .admin-tabs button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.05); }
-    .admin-tabs button.active { background: var(--primary); color: var(--primary-ink); font-weight: 650; }
-
-    .admin-kpi {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .admin-kpi span {
-      padding: 16px;
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-      background: var(--surface);
-      color: var(--ink-secondary);
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .admin-kpi b {
-      display: block;
-      margin-top: 6px;
-      color: var(--ink);
-      font-size: 26px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .admin-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    .admin-panel {
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-      background: var(--surface);
-      overflow: hidden;
-    }
-
-    .admin-panel h3 {
-      margin: 0;
-      padding: 13px 16px;
-      border-bottom: 1px solid var(--line);
-      background: var(--surface-elevated);
-      color: var(--ink);
-      font-size: 13px;
-      font-weight: 650;
-    }
-
-    .admin-panel .panel-body { padding: 16px; }
-    .admin-list { display: grid; }
-    .admin-row { padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; }
-    .admin-row:last-child { border-bottom: 0; }
-    .admin-row strong, .admin-row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .admin-row small { margin-top: 3px; color: var(--ink-muted); }
-
-    .admin-lock {
-      width: min(420px, 100%);
-      margin: 64px auto;
-      padding: 28px;
-      border: 1px solid var(--line-strong);
-      border-radius: var(--r-lg);
-      background: var(--surface);
-      box-shadow: var(--shadow-card);
-    }
-    .admin-lock .actions { margin-top: 14px; }
-    .admin-error { min-height: 20px; margin-top: 8px; color: #fecaca; font-size: 13px; }
-
-    .source-list { display: grid; gap: 10px; }
-    .source-card {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 16px;
-      align-items: center;
-      padding: 16px 18px;
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-      background: var(--surface);
-      transition: border-color 140ms var(--ease);
-    }
-    .source-card:hover { border-color: var(--line-strong); }
-    .source-title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-    .source-title strong { font-size: 15px; }
-    .source-state { padding: 2px 8px; border-radius: 999px; background: var(--emerald-soft); color: var(--emerald); font-size: 11px; font-weight: 700; }
-    .source-state.off { background: rgba(255, 255, 255, 0.08); color: var(--ink-secondary); }
-    .source-details { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ink-muted); font-size: 12px; }
-    .source-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-    .source-actions .btn { min-height: 34px; padding: 6px 11px; font-size: 12px; }
-    .source-actions .source-delete { border-color: rgba(248, 113, 113, 0.35); color: #fecaca; }
-
-    .root-list { display: grid; gap: 8px; }
-    .root-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-sunken); }
-    .root-row small { display: block; color: var(--ink-muted); }
-
-    .folder-picker { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: 20px; background: rgba(4, 5, 8, 0.86); backdrop-filter: blur(8px); }
-    .folder-picker[hidden] { display: none; }
-    .folder-picker-sheet { width: min(680px, 100%); max-height: calc(100vh - 40px); overflow: auto; padding: 20px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-pop); }
-    .folder-path, .folder-breadcrumbs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
-    .folder-rows { display: grid; gap: 4px; max-height: 45vh; overflow: auto; }
-    .folder-row { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-sunken); text-align: left; }
-    .folder-row:hover { border-color: var(--line-strong); background: var(--surface-elevated); }
-    .folder-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-
-    /* =====================================================================
        Overlays: Progress, Toast, Back-to-top
        ===================================================================== */
     .progress-wrap { display: none; }
     .progress-wrap.active {
       display: block;
       position: fixed;
-      left: calc(var(--rail-w) + (100% - var(--rail-w)) / 2);
+      left: 50%;
       bottom: 20px;
       z-index: 60;
-      width: min(560px, calc(100% - var(--rail-w) - 48px));
+      width: min(560px, calc(100% - 32px));
       transform: translateX(-50%);
       overflow: hidden;
       border: 1px solid var(--line-strong);
@@ -2120,7 +1599,7 @@ HTML = r"""<!doctype html>
 
     .toast {
       position: fixed;
-      left: calc(var(--rail-w) + (100% - var(--rail-w)) / 2);
+      left: 50%;
       bottom: 24px;
       z-index: 80;
       max-width: min(400px, calc(100% - 32px));
@@ -2163,97 +1642,20 @@ HTML = r"""<!doctype html>
        Tablet & Mobile Responsive (< 760px)
        ===================================================================== */
     @media (max-width: 900px) {
-      .admin-grid { grid-template-columns: 1fr; }
       .workflow-steps { grid-template-columns: 1fr; gap: 16px; }
     }
 
     @media (max-width: 760px) {
-      .shell { padding: 0 0 calc(84px + env(safe-area-inset-bottom)); }
+      .shell { padding: 0 0 28px; }
 
       .topbar {
-        position: sticky;
-        top: 0;
-        inset: auto;
-        width: 100%;
-        height: 58px;
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0 14px;
-        border-right: 0;
-        border-bottom: 1px solid var(--line);
-        background: rgba(8, 9, 12, 0.92);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
+        min-height: 56px;
+        padding: 8px 14px;
       }
 
-      .status { width: auto; max-width: 58vw; align-items: center; min-height: 28px; padding: 4px 10px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .status::before { margin-top: 0; }
-      .app-nav { display: none; }
+      .status { max-width: 52vw; padding: 4px 10px; font-size: 11px; }
 
-      /* Native Fixed Bottom Tab Bar */
-      .bottom-nav {
-        position: fixed;
-        right: 0;
-        bottom: 0;
-        left: 0;
-        z-index: 50;
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: 2px;
-        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-        border-top: 1px solid var(--line);
-        background: rgba(12, 14, 19, 0.96);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-      }
-
-      .bottom-nav button {
-        min-height: 44px;
-        padding: 6px 2px;
-        border: 0;
-        border-radius: 8px;
-        background: transparent;
-        color: var(--ink-muted);
-        font-size: 11px;
-        font-weight: 600;
-      }
-
-      .bottom-nav button.active {
-        background: var(--surface-elevated);
-        color: var(--amber);
-      }
-
-      .mobile-more-menu {
-        position: fixed;
-        right: 12px;
-        bottom: calc(68px + env(safe-area-inset-bottom));
-        z-index: 55;
-        display: grid;
-        gap: 4px;
-        min-width: 176px;
-        padding: 6px;
-        border: 1px solid var(--line-strong);
-        border-radius: var(--r-md);
-        background: var(--surface-elevated);
-        box-shadow: var(--shadow-pop);
-      }
-      .mobile-more-menu[hidden] { display: none; }
-      .mobile-more-menu button {
-        min-height: 44px;
-        padding: 8px 12px;
-        border: 0;
-        border-radius: var(--r-sm);
-        background: transparent;
-        color: var(--ink);
-        font-size: 13.5px;
-        font-weight: 600;
-        text-align: left;
-      }
-      .mobile-more-menu button.active { background: var(--amber-soft); color: var(--amber); }
-
-      .search-workspace,
-      .library-view { padding: 18px 14px 28px; }
+      .search-workspace { padding: 18px 14px 28px; }
 
       .search-workspace:has(#welcomePanel:not(.is-hidden)) {
         min-height: auto;
@@ -2328,30 +1730,9 @@ HTML = r"""<!doctype html>
       .link-actions .btn.copy { flex: 1 1 auto; }
       .link-actions .btn.icon-btn { flex: 0 0 32px; width: 32px; min-width: 32px; min-height: 36px; }
 
-      .library-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .library-toolbar h2 { flex-basis: 100%; font-size: 20px; }
-      .library-filters input, .library-filters select { flex: 1 1 140px; max-width: none; }
-
-      .library-detail { padding: 0; }
-      .detail-sheet { min-height: 100%; border-radius: 0; border: 0; }
-      .detail-hero { grid-template-columns: 92px 1fr; min-height: 210px; padding: 16px; gap: 14px; }
-      .detail-poster { width: 92px; }
-      .detail-title { font-size: 22px; }
-      .detail-body { padding: 16px; }
-      .file-row, .episode-row { flex-direction: column; align-items: flex-start; }
-      .episode-row-actions { width: 100%; }
-      .episode-row-actions .btn { flex: 1; min-height: 38px; }
-
-      .admin-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .source-card { grid-template-columns: 1fr; }
-      .source-actions { justify-content: flex-start; }
-      .source-actions .btn { min-height: 40px; }
-      .match-search { flex-direction: column; }
-      .rename-move { grid-template-columns: 1fr; }
-
-      .progress-wrap.active { left: 50%; bottom: calc(74px + env(safe-area-inset-bottom)); width: calc(100% - 24px); }
-      .toast { left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); }
-      .back-to-top { right: 14px; bottom: calc(74px + env(safe-area-inset-bottom)); }
+      .progress-wrap.active { left: 50%; bottom: 18px; width: calc(100% - 24px); }
+      .toast { left: 50%; bottom: 20px; }
+      .back-to-top { right: 14px; bottom: 18px; }
     }
   </style>
 </head>
@@ -2376,22 +1757,6 @@ HTML = r"""<!doctype html>
       <div class="status" id="status">Ready</div>
     </header>
 
-    <nav class="app-nav" aria-label="Main navigation" id="appNav">
-      <button data-view="search" class="active">Search</button>
-      <button data-view="movies">Movies</button>
-      <button data-view="tv">TV Shows</button>
-      <button data-view="missing">Missing</button>
-      <button data-view="recent">Recently Added</button>
-      <button data-view="admin">Admin</button>
-    </nav>
-
-    <nav class="bottom-nav" aria-label="Mobile navigation" id="bottomNav">
-      <button data-view="search">Search</button>
-      <button data-view="movies">Movies</button>
-      <button data-view="tv">TV Shows</button>
-      <button data-view="missing">Missing</button>
-      <button id="mobileMoreBtn" aria-expanded="false" aria-controls="mobileMoreMenu">More</button>
-    </nav>
 
     <div class="workspace-bar" aria-label="Application status"></div>
 
@@ -2466,15 +1831,9 @@ HTML = r"""<!doctype html>
       </section>
     </section>
 
-    <section class="library-view" id="libraryView" aria-live="polite"></section>
   </main>
 
-  <div class="library-detail" id="libraryDetail" aria-modal="true" role="dialog"></div>
   <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
-  <div class="mobile-more-menu" id="mobileMoreMenu" hidden>
-    <button data-view="recent">Recently Added</button>
-    <button data-view="admin">Admin</button>
-  </div>
 
   <script>
     const state = {
@@ -2494,8 +1853,6 @@ HTML = r"""<!doctype html>
       progressTimer: null,
       progressStartedAt: 0,
       progressEstimateMs: 0,
-      libraryDetail: null,
-      libraryDetailId: "",
       episodeTarget: null,
       episodeFallback: false,
       hasSearched: false,
@@ -2971,8 +2328,6 @@ HTML = r"""<!doctype html>
           state.showLinks = false;
           state.seasonFilter = "all";
           state.typeFilter = "all";
-          state.libraryDetail = null;
-          state.libraryDetailId = "";
           linkFiltersEl.innerHTML = "";
           linksEl.innerHTML = '<div class="empty">Find links will appear here.</div>';
           renderLinks([]);
@@ -3494,275 +2849,9 @@ HTML = r"""<!doctype html>
     queryEl.addEventListener("keydown", (event) => {
       if (event.key === "Enter") search();
     });
-    /* Separate local-library SPA. Search/link functions above remain intact. */
-    const libraryState = { view: "search", page: 1, loading: false, scroll: {}, stats: null, detail: null, renderId: 0, controller: null };
-    const libraryViewEl = $("libraryView"), searchWorkspaceEl = $("searchWorkspace"), libraryDetailEl = $("libraryDetail"), backToTopEl = $("backToTop");
-    const basePrefix = () => location.pathname.startsWith("/index") ? "/index" : "";
-    const libraryImage = (path) => path ? `${basePrefix()}${path}` : "";
-    const bytes = (size) => { const n=Number(size||0); if(!n) return "—"; const units=["B","KB","MB","GB","TB"]; const i=Math.min(units.length-1,Math.floor(Math.log(n)/Math.log(1024))); return `${(n/1024**i).toFixed(i?1:0)} ${units[i]}`; };
-    const statusBadge = (value) => { const text=String(value||"NEEDS MATCH").toUpperCase(); const key=text.toLowerCase().replace("needs match","match"); return `<span class="status-badge ${escapeHtml(key)}">${escapeHtml(text)}</span>`; };
-    const isLibraryRoute = () => location.pathname.includes("/library/") || /\/admin(?:\/sources)?$/.test(location.pathname);
-    function libraryRoute(view) { const prefix=basePrefix()||"/index"; return { search:`${prefix}/`, movies:`${prefix}/library/movies`, tv:`${prefix}/library/tv`, missing:`${prefix}/library/missing`, recent:`${prefix}/library/recent`, admin:`${prefix}/admin${adminState?.section==="sources"?"/sources":""}` }[view] || `${prefix}/`; }
-    function libraryViewFromPath() { const parts=location.pathname.split("/").filter(Boolean); if(parts.at(-1)==="sources"){adminState.section="sources";return "admin";} return ({movies:"movies",tv:"tv",missing:"missing",recent:"recent",admin:"admin"})[parts.at(-1)] || "search"; }
-    function libraryDetailFromUrl() { const params=new URLSearchParams(location.search), id=params.get("item"), kind=params.get("kind"), season=Number(params.get("season")); return id && (kind==="movie" || kind==="tv") ? {id,kind,season:Number.isFinite(season)&&season>0?season:null} : null; }
-    function libraryDetailUrl(kind,id,season=null) { const params=new URLSearchParams({item:id,kind}); if(season) params.set("season",String(season)); return `${libraryRoute(kind==="movie"?"movies":"tv")}?${params}`; }
-    function saveLibraryScroll() { try { sessionStorage.setItem(`jobinfo:library-scroll:${location.pathname}${location.search}`, String(window.scrollY)); } catch (_) {} }
-    function restoreLibraryScroll() { try { const saved=Number(sessionStorage.getItem(`jobinfo:library-scroll:${location.pathname}${location.search}`)||0); if(saved) requestAnimationFrame(()=>window.scrollTo({top:saved,behavior:"instant"})); } catch (_) {} }
-    function setActiveNav(view) { document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active", b.dataset.view===view)); }
-    function closeMobileMore(){ const menu=$("mobileMoreMenu"),button=$("mobileMoreBtn"); if(menu)menu.hidden=true; if(button)button.setAttribute("aria-expanded","false"); }
-    function beginLibraryRender() {
-      libraryState.controller?.abort();
-      const controller=new AbortController(), id=++libraryState.renderId;
-      libraryState.controller=controller;
-      return {id,signal:controller.signal};
-    }
-    const libraryRenderIsCurrent=request=>Boolean(request)&&libraryState.renderId===request.id&&!request.signal.aborted;
-    function navigate(view, push=true) {
-      closeMobileMore();
-      libraryState.view=view; setActiveNav(view);
-      const library = view !== "search";
-      searchWorkspaceEl.classList.toggle("hidden", library); libraryViewEl.classList.toggle("active", library);
-      if(push && `${location.pathname}${location.search}` !== libraryRoute(view)) history.pushState({view}, "", libraryRoute(view));
-      if(library) return renderLibrary(beginLibraryRender());
-      libraryState.controller?.abort(); libraryState.controller=null; ++libraryState.renderId;
-      libraryViewEl.innerHTML=""; window.scrollTo({top:0,behavior:"instant"}); return Promise.resolve();
-    }
-    async function libraryStats(request) { try { const stats=await api("/api/library/stats",request?{signal:request.signal}:{}); if(libraryRenderIsCurrent(request)) libraryState.stats=stats; return stats; } catch(error) { if(requestWasCancelled(error)) throw error; return {movies:{count:0,available:0,totalSize:0},tv:{count:0,available:0,totalSize:0},configurationErrors:[{error:error.message}]}; } }
-    function libraryToolbar(title, stats, admin=false) { const errors=(stats.configurationErrors||[]).map(e=>e.error).filter(Boolean); return `<div class="library-toolbar"><h2>${title}</h2><div class="library-stats"><span class="library-stat">${stats.count||0} items</span><span class="library-stat">${stats.available||0} available</span><span class="library-stat">${bytes(stats.totalSize)}</span></div>${admin?'<button class="btn secondary" id="scanLibrary">Scan Library</button>':''}</div>${errors.length?`<div class="pending-note">${escapeHtml(errors[0])} Configure media roots in Admin, then scan.</div>`:""}`; }
-    function card(item, kind) { const status=item.needsMatch?"NEEDS MATCH":(item.available?"AVAILABLE":"MISSING"); const title=escapeHtml(item.title); const poster=libraryImage(item.posterUrl); const tvMeta=kind==="tv"?(item.totalEpisodes?`${item.availableSeasons||0}/${item.totalSeasons||"?"} seasons · ${item.availableEpisodes||0}/${item.totalEpisodes} episodes${item.progress!=null?` · ${item.progress}%`:""}`:`${item.total_files||0} files`):bytes(item.total_size); const posterMarkup=`<span class="library-poster"><span class="library-placeholder" aria-hidden="true">No poster</span>${poster?`<img src="${escapeHtml(poster)}" loading="lazy" alt="" onerror="this.hidden=true">`:""}</span>`; return `<button class="library-card" data-item="${escapeHtml(item.id)}" data-kind="${kind}">${posterMarkup}<span class="library-card-copy"><span class="library-card-title">${title}</span><span class="library-card-meta"><span>${escapeHtml(item.year||"—")}</span><span>${escapeHtml((item.local_languages||[]).join(" · ")||item.original_language||"Unknown")}</span></span><span class="library-card-meta">${statusBadge(status)} <span>${escapeHtml((item.qualities||[]).join(" "))}</span><span>${tvMeta}</span></span></span></button>`; }
-    async function renderCollection(kind, request) {
-      const statsAll=await libraryStats(request), stats=kind==="movie"?statsAll.movies:statsAll.tv;
-      if(!libraryRenderIsCurrent(request)) return;
-      const endpoint=kind==="movie"?"/api/library/movies":"/api/library/tv";
-      libraryViewEl.innerHTML=libraryToolbar(kind==="movie"?"Movies":"TV Shows",stats)+`<div class="library-filters"><input id="librarySearch" aria-label="Search ${kind==="movie"?"movies":"shows"}" placeholder="Search ${kind==="movie"?"movies":"shows"}"><select id="libraryStatus" aria-label="Filter by availability"><option value="">All statuses</option><option value="available">Available</option><option value="missing">Missing</option><option value="unmatched">Needs Match</option></select><select id="librarySort" aria-label="Sort library"><option value="title">Title</option><option value="year">Year</option><option value="dateAdded">Recently added</option><option value="fileSize">File size</option><option value="rating">Rating</option></select></div><div class="library-grid" id="libraryGrid"><div class="library-empty">Loading library…</div></div>`;
-      let loadController=null,loadId=0;
-      const load=async(page=1)=>{ loadController?.abort(); const controller=new AbortController(),id=++loadId;loadController=controller; const search=$("librarySearch")?.value||"", status=$("libraryStatus")?.value||"", sort=$("librarySort")?.value||"title"; const result=await api(`${endpoint}?page=${page}&limit=30&search=${encodeURIComponent(search)}&status=${status}&sort=${sort}`,{signal:controller.signal}); if(!libraryRenderIsCurrent(request)||id!==loadId) return; const grid=$("libraryGrid"); if(!grid)return; grid.innerHTML=result.items.length?result.items.map(i=>card(i,kind)).join(""):'<div class="library-empty">No items yet. Run Scan Library after configuring the media folders.</div>'; if(result.page<result.totalPages) grid.insertAdjacentHTML("beforeend",`<button class="btn secondary" id="loadMore">Load more (${result.total-result.page*result.limit} remaining)</button>`); grid.querySelectorAll(".library-card").forEach(b=>b.onclick=()=>openLibraryDetail(b.dataset.kind,b.dataset.item)); $("loadMore")?.addEventListener("click",()=>load(result.page+1)); };
-      $("scanLibrary")?.addEventListener("click",startLibraryScan); $("librarySearch").addEventListener("input",debounce(()=>load(),300)); $("libraryStatus").addEventListener("change",()=>load()); $("librarySort").addEventListener("change",()=>load()); load().catch(e=>libraryError(e));
-    }
-    function debounce(fn,wait){let t;return(...args)=>{clearTimeout(t);t=setTimeout(()=>fn(...args),wait)}}
-    function libraryError(error) { libraryViewEl.innerHTML=`<div class="library-empty">${escapeHtml(error.message||"Library temporarily unavailable.")}</div>`; setStatus(error.message||"Library temporarily unavailable",true); }
-    async function renderMissing(request) { const stats=await libraryStats(request); if(!libraryRenderIsCurrent(request))return; libraryViewEl.innerHTML=libraryToolbar("Missing",{count:0,available:0,totalSize:0},false)+`<div class="library-filters"><select id="missingKind"><option value="movies">Missing Movies</option><option value="unmatched">Unmatched Files</option></select></div><div class="library-grid" id="libraryGrid"><div class="library-empty">Loading…</div></div>`; let loadId=0;const load=async()=>{const id=++loadId;const result=await api(`/api/library/missing?type=${$("missingKind").value}`,{signal:request.signal});if(!libraryRenderIsCurrent(request)||id!==loadId)return;const grid=$("libraryGrid");if(!grid)return;grid.innerHTML=result.items.length?result.items.map(i=>card(i,i.type)).join(""):'<div class="library-empty">Nothing to show.</div>'; grid.querySelectorAll(".library-card").forEach(b=>b.onclick=()=>openLibraryDetail(b.dataset.kind,b.dataset.item));}; $("missingKind").onchange=()=>load().catch(e=>{if(!requestWasCancelled(e))libraryError(e)}); load().catch(e=>{if(!requestWasCancelled(e))libraryError(e)}); }
-    async function renderRecent(request) { const stats=await libraryStats(request); if(!libraryRenderIsCurrent(request))return; libraryViewEl.innerHTML=libraryToolbar("Recently Added",{count:0,available:0,totalSize:0},false)+`<div class="library-grid" id="libraryGrid"><div class="library-empty">Loading…</div></div>`; try {const result=await api("/api/library/recent?limit=40",{signal:request.signal});if(!libraryRenderIsCurrent(request))return;const grid=$("libraryGrid");if(!grid)return;grid.innerHTML=result.items.length?result.items.map(i=>card(i,i.type)).join(""):'<div class="library-empty">No recently detected files.</div>'; grid.querySelectorAll(".library-card").forEach(b=>b.onclick=()=>openLibraryDetail(b.dataset.kind,b.dataset.item));}catch(e){if(!requestWasCancelled(e)&&libraryRenderIsCurrent(request))libraryError(e)} }
-    const displayTime=(value)=>{if(!value)return "—"; const date=new Date(value);return Number.isNaN(date.valueOf())?String(value):date.toLocaleString();};
-    function adminRow(title, meta="") { return `<div class="admin-row"><strong>${escapeHtml(title||"Unknown")}</strong>${meta?`<small>${escapeHtml(meta)}</small>`:""}</div>`; }
-    async function renderAdmin() { try { const data=await api("/api/admin/library/dashboard"); const stats=data.stats||{}, movies=stats.movies||{}, tv=stats.tv||{}; const events=data.events||[], scans=data.scans||[], unmatched=data.unmatched||[], duplicates=data.duplicates||[]; libraryViewEl.innerHTML=`<div class="library-toolbar"><h2>Admin Dashboard</h2><button class="btn secondary" id="scanLibrary">Scan Library</button><button class="btn secondary" id="refreshAdmin">Refresh</button></div><div class="admin-kpi"><span>Movies<b>${Number(movies.count||0)}</b></span><span>TV Shows<b>${Number(tv.count||0)}</b></span><span>Needs Match<b>${unmatched.length}</b></span><span>Possible Duplicates<b>${duplicates.length}</b></span></div><div class="admin-grid"><section class="admin-panel"><h3>Broken links & resolver failures</h3><div class="admin-list">${events.length?events.map(e=>adminRow(e.message,`${e.category.replace("_"," ")} · ${displayTime(e.created_at)}`)).join(""):'<div class="admin-row"><small>No failures logged yet. New resolver failures will appear here.</small></div>'}</div></section><section class="admin-panel"><h3>Recent scans</h3><div class="admin-list">${scans.length?scans.map(s=>{const p=s.progress||{};return adminRow(`${String(s.kind||"scan").toUpperCase()} · ${s.status||"unknown"}`,`${displayTime(s.started_at)} · ${p.filesChecked||0} files · ${p.errors?.length||0} errors`)}).join(""):'<div class="admin-row"><small>No scan history yet.</small></div>'}</div></section><section class="admin-panel"><h3>Unmatched titles</h3><div class="admin-list">${unmatched.length?unmatched.map(i=>adminRow(`${i.title}${i.year?` (${i.year})`:""}`,`${i.type} · ${i.total_files||0} file(s) · ${bytes(i.total_size)}`)).join(""):'<div class="admin-row"><small>All scanned titles are matched.</small></div>'}</div></section><section class="admin-panel"><h3>Possible duplicates</h3><div class="admin-list">${duplicates.length?duplicates.map(d=>adminRow(`${d.title}${d.year?` (${d.year})`:""}`,`${d.copies} copies across library roots · ${d.type}`)).join(""):'<div class="admin-row"><small>No same-title copies detected across configured library roots.</small></div>'}</div></section></div>`; $("scanLibrary").onclick=startLibraryScan; $("refreshAdmin").onclick=renderAdmin; } catch(error) { libraryViewEl.innerHTML=`<div class="library-empty">${escapeHtml(error.message||"Admin dashboard unavailable.")}</div>`; setStatus(error.message||"Admin dashboard unavailable",true); } }
-    async function renderSources() { try { const body=await api("/api/admin/sources"), rows=body.sources||[]; const card=row=>`<div class="admin-row"><strong>${escapeHtml(row.name)}</strong><small>Domain: ${escapeHtml(row.domain)} · ${row.enabled?"Enabled":"Disabled"}<br>Search: ${escapeHtml(row.search_status)} · Link resolver: ${escapeHtml(row.resolver_status)}<br>Last test: ${escapeHtml(row.last_tested_at?displayTime(row.last_tested_at):"Never")}</small><span class="episode-row-actions"><button class="btn secondary source-test" data-id="${escapeHtml(row.id)}" data-kind="${escapeHtml(row.kind)}">Test</button><button class="btn secondary source-edit" data-id="${escapeHtml(row.id)}" data-kind="${escapeHtml(row.kind)}">Edit</button><button class="btn secondary source-toggle" data-id="${escapeHtml(row.id)}" data-kind="${escapeHtml(row.kind)}" data-enabled="${row.enabled?"0":"1"}">${row.enabled?"Disable":"Enable"}</button><button class="btn secondary source-advanced" data-id="${escapeHtml(row.id)}" data-kind="${escapeHtml(row.kind)}">Advanced Diagnostics</button><button class="btn secondary source-delete" data-id="${escapeHtml(row.id)}" data-kind="${escapeHtml(row.kind)}">Delete</button></span></div>`; libraryViewEl.innerHTML=`<div class="library-toolbar"><h2>Sources</h2><button class="btn" id="addSource">Add New Source</button></div><div class="pending-note">Configured sources and saved adapters are managed together.</div><div class="admin-list" id="sourceRows">${rows.map(card).join("")||"<div class='pending-note'>No sources configured.</div>"}</div><section class="admin-panel" id="sourceWizard" hidden></section>`; const request=(action,data)=>api(`/api/admin/sources/${action}`,{method:"POST",body:JSON.stringify(data)}); $("addSource").onclick=()=>{const panel=$("sourceWizard");panel.hidden=false;panel.innerHTML=`<h3>Add New Source</h3><div class="field"><label>Website URL</label><input id="newSourceUrl" placeholder="https://example.com"></div><div class="field"><label>Example search title</label><input id="newSourceQuery" placeholder="Example title"></div><button class="btn" id="newSourceSearch">1. Detect and Test Search</button><div id="newSourceResult" class="pending-note"></div>`; $("newSourceSearch").onclick=async()=>{const out=$("newSourceResult");out.textContent="Checking search…";try{const r=await request("wizard/search",{siteUrl:$("newSourceUrl").value,query:$("newSourceQuery").value});out.innerHTML=`<strong>2. Select a verified result</strong><br>${(r.candidates||[]).map((x,i)=>`<button class="btn secondary wizard-result" data-i="${i}">${escapeHtml(x.title)}</button>`).join("")||"No verified results."}`;out.querySelectorAll(".wizard-result").forEach(b=>b.onclick=async()=>{const item=r.candidates[Number(b.dataset.i)];out.textContent="Testing link workflow…";const a=await request("wizard/analyze",{siteUrl:$("newSourceUrl").value,query:$("newSourceQuery").value,candidate:item});out.innerHTML=`<strong>3. Result summary</strong><br>Search: ${a.report?.search_test_successful?"Verified":"Needs review"}<br>Link workflow: ${a.report?.final_link_detected?"Verified":"No final link verified"}<br><button class="btn" id="saveNewSource">Save and Enable Source</button>`;$("saveNewSource").onclick=async()=>{await api("/api/adapters/save",{method:"POST",body:JSON.stringify({adapter:a.adapter,saveMode:"new"})});renderSources();};});}catch(e){out.textContent=e.message}};}; libraryViewEl.querySelectorAll(".source-toggle,.source-delete,.source-test").forEach(b=>b.onclick=async()=>{if(b.classList.contains("source-delete")&&!confirm("Delete this source?"))return;await request(b.classList.contains("source-toggle")?"toggle":b.classList.contains("source-delete")?"delete":"test",{id:b.dataset.id,kind:b.dataset.kind,enabled:b.dataset.enabled==="1"});renderSources();}); libraryViewEl.querySelectorAll(".source-edit").forEach(b=>b.onclick=()=>{setStatus("Edit uses the Add New Source guided flow; existing runtime settings are preserved until saved.");}); libraryViewEl.querySelectorAll(".source-advanced").forEach(b=>b.onclick=()=>{const panel=$("sourceWizard");panel.hidden=false;panel.innerHTML=`<h3>Advanced Diagnostics</h3><p class="pending-note">Enter a page URL to run a read-only workflow check for this source.</p><div class="field"><input id="diagPage" placeholder="https://example.com/title"></div><button class="btn" id="diagRun">Run diagnostics</button><pre id="diagOutput"></pre>`;$("diagRun").onclick=async()=>{const page=$("diagPage").value;const row=rows.find(x=>x.id===b.dataset.id&&x.kind===b.dataset.kind);const r=await api("/api/admin/workflow-analyzer",{method:"POST",body:JSON.stringify({siteUrl:`https://${row.domain}`,movieUrl:page})});$("diagOutput").textContent=JSON.stringify(r,null,2);};}); } catch(error) { libraryError(error); } }
-    // Sources deliberately replaces the old overlapping setup views.  Keep
-    // workflow detail in this admin-only panel and make the save gate visible.
-    renderSources=async function(){try{const body=await api("/api/admin/sources"),rows=body.sources||[];
-      const card=row=>`<article class="source-card"><div><div class="source-title"><strong>${escapeHtml(row.name)}</strong><span class="source-state ${row.enabled?"":"off"}">${row.enabled?"Enabled":"Disabled"}</span></div><div class="source-details"><span>${escapeHtml(row.domain)}</span><span>Search: ${escapeHtml(row.search_status)}</span><span>Resolver: ${escapeHtml(row.resolver_status)}</span><span>Last test: ${escapeHtml(row.last_tested_at?displayTime(row.last_tested_at):"Never")}</span></div></div><div class="source-actions"><button class="btn secondary source-test" aria-label="Test ${escapeHtml(row.name)}" data-id="${escapeHtml(row.id)}" data-kind="${escapeHtml(row.kind)}">Test</button><button class="btn secondary source-edit" aria-label="Edit ${escapeHtml(row.name)}" data-id="${escapeHtml(row.id)}" data-kind="${escapeHtml(row.kind)}">Edit</button><button class="btn secondary source-toggle" aria-label="${row.enabled?"Disable":"Enable"} ${escapeHtml(row.name)}" data-id="${escapeHtml(row.id)}" data-kind="${escapeHtml(row.kind)}" data-enabled="${row.enabled?"0":"1"}">${row.enabled?"Disable":"Enable"}</button><button class="btn secondary source-advanced" aria-label="Run advanced diagnostics for ${escapeHtml(row.name)}" data-id="${escapeHtml(row.id)}" data-kind="${escapeHtml(row.kind)}">Diagnostics</button><button class="btn secondary source-delete" aria-label="Delete ${escapeHtml(row.name)}" data-id="${escapeHtml(row.id)}" data-kind="${escapeHtml(row.kind)}">Delete</button></div></article>`;
-      libraryViewEl.innerHTML=`<div class="library-toolbar"><h2>Sources</h2><button class="btn" id="addSource">Add New Source</button></div><div class="pending-note">Configured sources and saved adapters are managed together.</div><div class="source-list">${rows.map(card).join("")||"<div class='pending-note'>No sources configured.</div>"}</div><section class="admin-panel" id="sourceWizard" hidden></section>`;
-      const request=(action,data)=>api(`/api/admin/sources/${action}`,{method:"POST",body:JSON.stringify(data)}), panel=()=>$("sourceWizard");
-      $("addSource").onclick=()=>{const box=panel();box.hidden=false;box.innerHTML=`<h3>Add New Source</h3><div class="field"><label>Website URL</label><input id="newSourceUrl" placeholder="https://example.com"></div><div class="field"><label>Example search title</label><input id="newSourceQuery" placeholder="Example title"></div><button class="btn" id="newSourceSearch">1. Detect and Test Search</button><div id="newSourceResult" class="pending-note"></div>`;
-        $("newSourceSearch").onclick=async()=>{const out=$("newSourceResult");out.textContent="Checking search…";try{const found=await request("wizard/search",{siteUrl:$("newSourceUrl").value,query:$("newSourceQuery").value});out.innerHTML=`<strong>2. Select a verified result</strong><br>${(found.candidates||[]).map((item,index)=>`<button class="btn secondary wizard-result" data-index="${index}">${escapeHtml(item.title)}</button>`).join("")||"No verified results."}`;
-          out.querySelectorAll(".wizard-result").forEach(button=>button.onclick=async()=>{const candidate=found.candidates[Number(button.dataset.index)];out.textContent="Opening movie page and testing every quality branch…";try{const analyzed=await request("wizard/analyze",{siteUrl:$("newSourceUrl").value,query:$("newSourceQuery").value,candidate});const workflow=analyzed.workflow||{},steps=workflow.workflow_steps||[];const visual=[{label:"Search",state:"passed"},...steps].map(step=>`${step.state==="passed"?"✓":"✗"} ${escapeHtml(step.label)}`).join("<br>↓<br>");const verified=Boolean(analyzed.report?.ready_to_save);out.innerHTML=`<strong>3. Result summary</strong><br>Search: Verified<br>Link workflow: ${verified?"Verified final file":"No final link verified"}<div class="pending-note" style="margin-top:.75rem">${visual}</div><div class="pending-note">${escapeHtml(workflow.message||"")}</div><button class="btn" id="saveNewSource" ${verified?"":"disabled"}>Save and Enable Source</button>${verified?"":"<div class='pending-note'>The source was not saved: no real downloadable response was verified.</div>"}`;if(verified)$("saveNewSource").onclick=async()=>{await api("/api/adapters/save",{method:"POST",body:JSON.stringify({adapter:analyzed.adapter,saveMode:"new"})});renderSources();};}catch(error){out.textContent=error.message;}});}catch(error){out.textContent=error.message;}};};
-      libraryViewEl.querySelectorAll(".source-toggle,.source-delete,.source-test").forEach(button=>button.onclick=async()=>{if(button.classList.contains("source-delete")&&!confirm("Delete this source?"))return;await request(button.classList.contains("source-toggle")?"toggle":button.classList.contains("source-delete")?"delete":"test",{id:button.dataset.id,kind:button.dataset.kind,enabled:button.dataset.enabled==="1"});renderSources();});
-      libraryViewEl.querySelectorAll(".source-edit").forEach(button=>button.onclick=()=>setStatus("Edit uses the Add New Source guided flow; existing runtime settings are preserved until saved."));
-      libraryViewEl.querySelectorAll(".source-advanced").forEach(button=>button.onclick=()=>{const box=panel(),row=rows.find(item=>item.id===button.dataset.id&&item.kind===button.dataset.kind);box.hidden=false;box.innerHTML=`<h3>Advanced Diagnostics</h3><p class="pending-note">Enter a page URL to run a read-only workflow check.</p><div class="field"><input id="diagPage" placeholder="https://example.com/title"></div><button class="btn" id="diagRun">Run diagnostics</button><pre id="diagOutput"></pre>`;$("diagRun").onclick=async()=>{$("diagOutput").textContent=JSON.stringify(await api("/api/admin/workflow-analyzer",{method:"POST",body:JSON.stringify({siteUrl:`https://${row.domain}`,movieUrl:$("diagPage").value})}),null,2);};});
-    }catch(error){libraryError(error);}};
-    const adminState = { unlocked:false, section:"overview" };
-    const adminSections = [["overview","Overview"],["sources","Sources"],["library","Library Management"],["integrations","Integrations"],["settings","Settings"]];
-    const adminTabs = () => `<div class="admin-tabs" role="tablist">${adminSections.map(([id,label])=>`<button role="tab" class="${adminState.section===id?"active":""}" data-admin-section="${id}">${label}</button>`).join("")}</div>`;
-    function bindAdminTabs() { libraryViewEl.querySelectorAll("[data-admin-section]").forEach(button=>button.onclick=()=>{adminState.section=button.dataset.adminSection;history.replaceState({view:"admin"},"",`${basePrefix()||"/index"}/admin${adminState.section==="sources"?"/sources":""}`);renderAdminWorkspace();}); }
-    async function renderRootFolders() {
-      const body=await api("/api/admin/library/roots"), rows=body.items||[];
-      libraryViewEl.innerHTML=`${adminTabs()}<section class="admin-panel"><div class="library-toolbar"><h2>Library Management</h2><button class="btn secondary" id="scanLibrary">Scan all folders</button></div><h3>Root Folders</h3><p class="pending-note">Only folders mounted inside this Docker container can be selected. This changes library configuration only; it never deletes folders or files.</p><div class="root-list">${rows.map(row=>`<div class="root-row"><span><strong>${escapeHtml(row.path)}</strong><small>${row.mediaType==="movie"?"Movies":"TV Shows"} · ${row.exists?row.readable?"Exists and readable":"Exists but inaccessible":"Missing"}</small></span><span class="episode-row-actions"><button class="btn secondary root-scan" data-path="${escapeHtml(row.path)}">Scan</button><button class="btn secondary root-remove" data-path="${escapeHtml(row.path)}" data-type="${row.mediaType}">Remove from library configuration</button></span></div>`).join("")||'<div class="pending-note">No root folders are configured.</div>'}</div><div class="folder-actions"><button class="btn" id="addRootFolder">Add Root Folder</button></div></section><div class="folder-picker" id="folderPicker" hidden></div>`;
-      $("scanLibrary").onclick=startLibraryScan;
-      libraryViewEl.querySelectorAll(".root-scan").forEach(button=>button.onclick=startLibraryScan);
-      libraryViewEl.querySelectorAll(".root-remove").forEach(button=>button.onclick=async()=>{if(!confirm("Remove from library configuration? Files will not be deleted."))return;await api("/api/admin/library/roots/remove",{method:"POST",body:JSON.stringify({path:button.dataset.path,mediaType:button.dataset.type})});renderRootFolders();});
-      $("addRootFolder").onclick=()=>openFolderPicker();
-    }
-    async function openFolderPicker(path="") {
-      const dialog=$("folderPicker"); if(!dialog)return;
-      dialog.hidden=false; dialog.innerHTML='<div class="folder-picker-sheet"><h2>Add Root Folder</h2><div class="pending-note">Loading mounted folders…</div></div>';
-      try { const body=await api(`/api/admin/library/folders${path?`?path=${encodeURIComponent(path)}`:""}`); if(body.empty){dialog.innerHTML='<div class="folder-picker-sheet"><h2>Add Root Folder</h2><p>No mounted media folders are available. Add a Docker volume mount first.</p><button class="btn secondary" id="folderCancel">Cancel</button></div>'; $("folderCancel").onclick=()=>dialog.hidden=true;return;}
-        const crumbs=(body.breadcrumbs||[]).map(item=>`<button class="btn secondary folder-crumb" data-path="${escapeHtml(item.path)}">${escapeHtml(item.name)}</button>`).join("");
-        dialog.innerHTML=`<div class="folder-picker-sheet"><h2>Add Root Folder</h2><div class="folder-breadcrumbs">${crumbs}</div><div class="folder-path"><code>${escapeHtml(body.path)}</code></div><div class="folder-actions">${body.parent?`<button class="btn secondary" id="folderParent">Parent folder</button>`:""}</div><div class="folder-rows">${(body.directories||[]).map(item=>`<button class="folder-row folder-open" data-path="${escapeHtml(item.path)}">📁 ${escapeHtml(item.name)}</button>`).join("")||'<div class="pending-note">No subfolders.</div>'}</div><div class="field"><label>Library type</label><select id="rootMediaType"><option value="movie">Movies</option><option value="tv">TV Shows</option></select></div><div class="folder-actions"><button class="btn" id="folderUse">Use This Folder</button><button class="btn secondary" id="folderCancel">Cancel</button></div></div>`;
-        dialog.querySelectorAll(".folder-open,.folder-crumb").forEach(button=>button.onclick=()=>openFolderPicker(button.dataset.path)); $("folderParent")?.addEventListener("click",()=>openFolderPicker(body.parent)); $("folderCancel").onclick=()=>dialog.hidden=true;
-        $("folderUse").onclick=async()=>{const type=$("rootMediaType").value; await api("/api/admin/library/roots/add",{method:"POST",body:JSON.stringify({path:body.path,mediaType:type})}); dialog.hidden=true; renderRootFolders();};
-      } catch(error) { dialog.innerHTML=`<div class="folder-picker-sheet"><h2>Add Root Folder</h2><p>${escapeHtml(error.message)}</p><button class="btn secondary" id="folderCancel">Cancel</button></div>`; $("folderCancel").onclick=()=>dialog.hidden=true; }
-    }
-    const renderAdminOverview = renderAdmin;
-    async function renderAdminWorkspace() {
-      if (!adminState.unlocked) { libraryViewEl.innerHTML=`<section class="admin-lock"><h2>Admin locked</h2><p>Enter the admin password to access maintenance and configuration tools.</p><div class="field"><label for="adminUnlockPassword">Admin password</label><input id="adminUnlockPassword" type="password" autocomplete="current-password"></div><button class="btn" id="unlockAdmin">Unlock Admin</button><div class="admin-error" id="adminUnlockError"></div></section>`; $("unlockAdmin").onclick=async()=>{const password=$("adminUnlockPassword").value;adminPassword=password;try{await api("/api/admin/library/dashboard");adminState.unlocked=true;renderAdminWorkspace();}catch(_){adminPassword="";$("adminUnlockError").textContent="Incorrect password";}};return; }
-      if(adminState.section==="sources") { await renderSources(); libraryViewEl.insertAdjacentHTML("afterbegin",adminTabs()+`<div class="library-toolbar"><span class="library-stat">Admin → Sources</span><button class="btn secondary" id="lockAdmin">Lock Admin</button></div>`); bindAdminTabs(); $("lockAdmin").onclick=()=>{adminPassword="";adminState.unlocked=false;renderAdminWorkspace();}; return; }
-      if(adminState.section==="library") { await renderRootFolders(); bindAdminTabs(); return; }
-      if(adminState.section==="integrations"||adminState.section==="settings") { await renderSetup(); libraryViewEl.insertAdjacentHTML("afterbegin",adminTabs()); bindAdminTabs(); return; }
-      await renderAdminOverview(); libraryViewEl.insertAdjacentHTML("afterbegin",adminTabs()+`<div class="library-toolbar"><span class="library-stat">Admin unlocked</span><button class="btn secondary" id="lockAdmin">Lock Admin</button></div>`); bindAdminTabs(); $("lockAdmin").onclick=()=>{adminPassword="";adminState.unlocked=false;renderAdminWorkspace();};
-    }
-    renderAdmin = renderAdminWorkspace;
-    const linesValue=(value)=>Array.isArray(value)?value.join("\\n"):String(value||"");
-    const splitLines=(value)=>String(value||"").split(/\\n|,/).map(x=>x.trim()).filter(Boolean);
-    async function renderSetup() {
-      try {
-        const body=await api("/api/admin/setup"), setup=body.setup||{};
-        const sources=setup.sources||[];
-        setTimeout(()=>{const grid=libraryViewEl.querySelector('.admin-grid');if(!grid||$('setupAdminPassword'))return;grid.insertAdjacentHTML('afterbegin',`<section class='admin-panel'><h3>Admin access</h3><div class='panel-body'><div class='field'><label>Admin password</label><input id='setupAdminPassword' type='password' placeholder='${setup.adminPasswordConfigured?"Enter a new password to replace it":"Create a password (minimum 10 characters)"}'></div><button class='btn secondary' id='saveAdminPassword'>Save admin password</button><div class='pending-note'>The password is stored as a secure hash and protects future setup changes.</div></div></section>`);$('saveAdminPassword').onclick=async()=>{const password=$('setupAdminPassword').value;try{await api('/api/admin/setup/security',{method:'POST',body:JSON.stringify({password})});adminPassword=password;showToast('Admin password saved');renderSetup();}catch(e){setStatus(e.message,true);}};},0);
-        const sourceRows=sources.map(s=>`<div class="file-row"><span><b>${escapeHtml(s.name)}</b><small>${escapeHtml(s.base_url)} · ${escapeHtml(s.last_status||"unknown")}</small></span><span class="episode-row-actions"><button class="btn secondary source-test" data-id="${escapeHtml(s.id)}">Test</button><button class="btn secondary source-toggle" data-id="${escapeHtml(s.id)}" data-enabled="${s.enabled?"0":"1"}">${s.enabled?"Disable":"Enable"}</button><button class="btn secondary source-delete" data-id="${escapeHtml(s.id)}">Remove</button></span></div>`).join("")||'<div class="pending-note">No sources configured yet.</div>';
-        libraryViewEl.innerHTML=`<div class="library-toolbar"><h2>Admin Setup</h2><span class="library-stat">Changes apply immediately</span></div><div class="admin-grid"><section class="admin-panel"><h3>1. Jellyfin connection</h3><div class="panel-body"><div class="field"><label>Jellyfin URL</label><input id="setupJellyfinUrl" value="${escapeHtml(setup.jellyfinUrl||"")}" placeholder="http://server:8096"></div><div class="field"><label>Jellyfin API key</label><input id="setupJellyfinKey" type="password" placeholder="${setup.jellyfinApiKeyConfigured?"Configured — enter only to replace":"Paste API key"}"></div><div class="actions"><button class="btn secondary" id="testJellyfin">Test connection</button><button class="btn secondary" id="loadJellyfinLibraries">Load libraries</button></div><div id="jellyfinSetupResult" class="pending-note"></div><div id="jellyfinLibraries"></div></div></section><section class="admin-panel"><h3>2. Local library paths</h3><div class="panel-body"><div class="field"><label>Movie folders — one per line</label><textarea id="setupMoviePaths" rows="4">${escapeHtml(linesValue(setup.moviePaths))}</textarea></div><div class="field"><label>TV / Anime folders — one per line</label><textarea id="setupTvPaths" rows="4">${escapeHtml(linesValue(setup.tvPaths))}</textarea></div><div class="field"><label>Minimum video file size (MB)</label><input id="setupMinSize" type="number" min="0" value="${escapeHtml(setup.minFileSizeMb||30)}"></div><button class="btn secondary" id="validatePaths">Validate paths</button><div id="pathResult" class="pending-note"></div></div></section><section class="admin-panel"><h3>3. Metadata & sync</h3><div class="panel-body"><div class="field"><label>TMDB API key</label><input id="setupTmdbKey" type="password" placeholder="${setup.tmdbApiKeyConfigured?"Configured — enter only to replace":"Optional, for posters and metadata"}"></div><div class="field"><label>Automatic sync interval (minutes, 0 = manual)</label><input id="setupAutoSync" type="number" min="0" max="10080" value="${escapeHtml(setup.autoSyncMinutes||0)}"></div><button class="btn" id="saveSetup">Save setup</button><div class="pending-note">Saving does not expose stored API keys in this browser.</div></div></section><section class="admin-panel"><h3>4. Content sources</h3><div class="panel-body"><div id="sourceRows">${sourceRows}</div><div class="field"><label>Source name</label><input id="sourceName" placeholder="My compatible source"></div><div class="field"><label>Source URL</label><input id="sourceUrl" placeholder="https://example.com"></div><div class="field"><label>Priority (lower runs first)</label><input id="sourcePriority" type="number" value="100"></div><button class="btn secondary" id="saveSource">Add source</button><div class="pending-note">Only sources using the compatible search layout work without a custom adapter.</div></div></section></div>`;
-        const renderLibraryChoices=(items)=>{const selected=new Set(setup.jellyfinLibraryIds||[]); const mappings=setup.pathMappings||[]; $("jellyfinLibraries").innerHTML=items.length?`<div class="episode-list">${items.map(i=>{const mapped=mappings.find(m=>m.libraryId===i.id)||{}; const type=/movie/i.test(i.type||"")?"movie":"tv"; return `<div class="file-row"><span><label><input type="checkbox" class="jellyfin-library-choice" value="${escapeHtml(i.id)}" ${selected.has(i.id)?"checked":""}> <b>${escapeHtml(i.name)}</b></label><small>${escapeHtml(i.type||"other")} · ${(i.paths||[]).map(escapeHtml).join(", ")}</small><input class="path-mapping" data-library-id="${escapeHtml(i.id)}" data-jellyfin-path="${escapeHtml((i.paths||[])[0]||"")}" data-media-type="${type}" value="${escapeHtml(mapped.localPath||"")}" placeholder="App/server path for this library"></span></div>`;}).join("")}</div>`:'<div class="pending-note">No selectable Jellyfin libraries found.</div>';};
-        $("testJellyfin").onclick=async()=>{const target=$("jellyfinSetupResult");target.textContent="Testing…";try{const r=await api("/api/admin/setup/test-jellyfin",{method:"POST",body:JSON.stringify({url:$("setupJellyfinUrl").value,apiKey:$("setupJellyfinKey").value})});target.textContent=`Connected: ${r.server}${r.version?` · ${r.version}`:""}`;}catch(e){target.textContent=e.message;}};
-        $("loadJellyfinLibraries").onclick=async()=>{const target=$("jellyfinSetupResult");target.textContent="Loading libraries…";try{const key=$("setupJellyfinKey").value;const r=key?await api("/api/admin/setup/load-jellyfin-libraries",{method:"POST",body:JSON.stringify({url:$("setupJellyfinUrl").value,apiKey:key})}):await api("/api/admin/setup/jellyfin/libraries");renderLibraryChoices(r.items||[]);target.textContent="Select libraries and enter each app/server path, then Save setup.";}catch(e){target.textContent=e.message;}};
-        $("validatePaths").onclick=async()=>{const target=$("pathResult");target.textContent="Checking…";try{const r=await api("/api/admin/setup/validate-paths",{method:"POST",body:JSON.stringify({paths:[...splitLines($("setupMoviePaths").value),...splitLines($("setupTvPaths").value)]})});target.innerHTML=(r.items||[]).map(x=>`${escapeHtml(x.path)} — ${x.readable?"ready":"not accessible"}`).join("<br>");}catch(e){target.textContent=e.message;}};
-        $("saveSetup").onclick=async()=>{const selected=[...document.querySelectorAll(".jellyfin-library-choice:checked")].map(x=>x.value);const pathMappings=[...document.querySelectorAll(".path-mapping")].map(x=>({libraryId:x.dataset.libraryId,jellyfinPath:x.dataset.jellyfinPath,localPath:x.value,mediaType:x.dataset.mediaType})).filter(x=>x.localPath.trim());try{await api("/api/admin/setup/save",{method:"POST",body:JSON.stringify({jellyfinUrl:$("setupJellyfinUrl").value,jellyfinApiKey:$("setupJellyfinKey").value,tmdbApiKey:$("setupTmdbKey").value,moviePaths:splitLines($("setupMoviePaths").value),tvPaths:splitLines($("setupTvPaths").value),jellyfinLibraryIds:selected,minFileSizeMb:$("setupMinSize").value,autoSyncMinutes:$("setupAutoSync").value,pathMappings})});showToast("Setup saved. Run Scan Library to sync now.");renderSetup();}catch(e){setStatus(e.message,true);}};
-        $("saveSource").onclick=async()=>{try{await api("/api/admin/setup/sources/save",{method:"POST",body:JSON.stringify({name:$("sourceName").value,baseUrl:$("sourceUrl").value,priority:$("sourcePriority").value,enabled:true})});showToast("Source saved");renderSetup();}catch(e){setStatus(e.message,true);}};
-        libraryViewEl.querySelectorAll(".source-test").forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent="Testing…";try{const r=await api("/api/admin/setup/sources/test",{method:"POST",body:JSON.stringify({id:b.dataset.id})});showToast(`Source ${r.status||"Working"}`);const panel=$("customPreview");if(panel&&r.diagnostics)panel.textContent=JSON.stringify({status:r.status,diagnostics:r.diagnostics},null,2);b.textContent=r.status||"Test";b.disabled=false;}catch(e){setStatus(e.message,true);b.disabled=false;b.textContent="Test";}});
-        libraryViewEl.querySelectorAll(".source-toggle").forEach(b=>b.onclick=async()=>{const source=sources.find(s=>s.id===b.dataset.id);if(!source)return;try{await api("/api/admin/setup/sources/save",{method:"POST",body:JSON.stringify({id:source.id,name:source.name,baseUrl:source.base_url,priority:source.priority,enabled:b.dataset.enabled==="1"})});renderSetup();}catch(e){setStatus(e.message,true);}});
-        libraryViewEl.querySelectorAll(".source-delete").forEach(b=>b.onclick=async()=>{try{await api("/api/admin/setup/sources/delete",{method:"POST",body:JSON.stringify({id:b.dataset.id})});renderSetup();}catch(e){setStatus(e.message,true);}});
-      } catch(error) { libraryError(error); }
-    }
-    async function renderAdapterMaker() { libraryViewEl.innerHTML=`<div class="library-toolbar"><h2>Adapter Maker</h2><span class="library-stat">Simple guided setup</span></div><div class="admin-grid"><section class="admin-panel"><div class="panel-body"><div class="field"><label>Site name</label><input id="adapterName" placeholder="Example Site"></div><div class="field"><label>Main site URL</label><input id="adapterMain" type="url" placeholder="https://example.com"></div><div class="field"><label>Example content/page URL</label><input id="adapterPage" type="url" placeholder="https://example.com/title/example"></div><div class="field"><label>Optional search query</label><input id="adapterQuery" placeholder="Example title"></div><div class="field"><label>Optional expected quality</label><select id="adapterQuality"><option value="">Any quality</option><option>480p</option><option>720p</option><option>1080p</option><option value="2160p">4K / 2160p</option></select></div><div class="field"><label>Optional example final URL</label><input id="adapterFinal" type="url" placeholder="https://host.example/file"></div><div class="actions"><button class="btn" id="adapterAnalyze">Analyze Site</button><button class="btn secondary" id="adapterTest" disabled>Test Adapter</button><button class="btn secondary" id="adapterSave" disabled>Save Adapter</button></div><label class="pending-note" id="adapterOverrideWrap" hidden><input id="adapterOverride" type="checkbox"> I understand this adapter needs review, but save it anyway.</label><div id="adapterResult" class="pending-note">Enter the two website URLs, then choose Analyze Site.</div></div></section><section class="admin-panel"><h3>Adapter result</h3><div id="adapterCards" class="admin-list">The status cards will appear here.</div><details class="pending-note"><summary>Advanced Debug</summary><pre id="adapterDebug"></pre></details><details class="pending-note"><summary>Generated adapter JSON</summary><pre id="adapterPreview"></pre></details></section></div>`;let result=null;const payload=()=>({siteName:$("adapterName").value,mainSiteUrl:$("adapterMain").value,examplePageUrl:$("adapterPage").value,searchQuery:$("adapterQuery").value,expectedQuality:$("adapterQuality").value,exampleFinalUrl:$("adapterFinal").value});const scoreLabel=n=>n>=95?"🟢 Excellent":n>=80?"🟢 Good":n>=60?"🟡 Needs Review":"🔴 Failed";const simpleReason=(checks,js)=>js?"❌ This site needs a browser-based adapter.":!checks.search_working?"❌ Search not detected":!checks.quality_detected?"❌ Quality not found":!checks.download_button_detected?"❌ Download button not found":!checks.redirect_chain_working?"❌ Redirect chain not working":!checks.final_link_detected?"❌ Final link could not be identified":"❌ Adapter needs review";const show=r=>{const report=r.report||{},checks=report.simple_checks||{};const names={main_site_reachable:"Main site reachable",search_working:"Search working",example_page_valid:"Example page valid",quality_detected:"Quality detected",download_button_detected:"Download button detected",redirect_chain_working:"Redirect chain working",final_link_detected:"Final link detected"};$("adapterCards").innerHTML=Object.entries(names).map(([key,label])=>`<div class="admin-row"><strong>${checks[key]?"🟢":"🔴"} ${label}</strong><small>${checks[key]?"Working":"Not found"}</small></div>`).join("");const ready=Boolean(report.ready_to_save);$("adapterResult").innerHTML=`<strong>${ready?"✅ READY TO USE":"❌ NOT READY"}</strong><br>${ready?"Your adapter passed all automatic checks.":simpleReason(checks,report.javascript_required)}<br><br>Adapter Confidence: <strong>${Number(report.adapter_confidence||0)}% — ${scoreLabel(Number(report.adapter_confidence||0))}</strong>`;$("adapterPreview").textContent=JSON.stringify(r.adapter,null,2);$("adapterDebug").textContent=JSON.stringify({report:r.report,selector_candidates:r.selector_candidates,debug:r.debug},null,2);$("adapterTest").disabled=false;$("adapterOverrideWrap").hidden=ready;$("adapterSave").disabled=!ready&&!$("adapterOverride").checked;};$("adapterOverride").onchange=()=>{$("adapterSave").disabled=!result||!(result.report?.ready_to_save||$("adapterOverride").checked)};$("adapterAnalyze").onclick=async()=>{const b=$("adapterAnalyze");b.disabled=true;$("adapterResult").textContent="Checking the website…";try{result=await api("/api/adapters/analyze",{method:"POST",body:JSON.stringify(payload())});show(result)}catch(e){$("adapterResult").textContent=`❌ ${e.message}`}finally{b.disabled=false}};$("adapterTest").onclick=async()=>{if(!result)return;$("adapterResult").textContent="Testing the adapter…";try{result=await api("/api/adapters/test",{method:"POST",body:JSON.stringify({adapter:result.adapter,examplePageUrl:$("adapterPage").value,expectedQuality:$("adapterQuality").value})});show(result)}catch(e){$("adapterResult").textContent=`❌ ${e.message}`}};$("adapterSave").onclick=async()=>{if(!result)return;try{const r=await api("/api/adapters/save",{method:"POST",body:JSON.stringify({adapter:result.adapter})});showToast(`Adapter ${r.adapter.id} saved`)}catch(e){$("adapterResult").textContent=`❌ ${e.message}`}}; }
-    async function enhanceAdminAdapters(){try{const body=await api("/api/adapters");const grid=libraryViewEl.querySelector(".admin-grid");if(!grid||$("savedAdapters"))return;grid.insertAdjacentHTML("beforeend",`<section class="admin-panel" id="savedAdapters"><h3>Adapters</h3><div class="admin-list">${(body.adapters||[]).map(a=>`<div class="admin-row"><strong>${escapeHtml(a.name)} · ${a.enabled?(a.health?.status==="Working"?"🟢 Working":"🟡 Needs retest"):"⚪ Disabled"}</strong><small>${escapeHtml(a.health?.last_tested_at||"Never tested")}</small><span class="episode-row-actions"><button class="btn secondary adapter-toggle" data-id="${escapeHtml(a.id)}" data-enabled="${a.enabled?"0":"1"}">${a.enabled?"Disable":"Enable"}</button><button class="btn secondary adapter-retest" data-id="${escapeHtml(a.id)}">Retest</button><button class="btn secondary adapter-delete" data-id="${escapeHtml(a.id)}">Delete</button></span></div>`).join("")||"No saved adapters."}</div></section>`);grid.querySelectorAll(".adapter-toggle").forEach(b=>b.onclick=async()=>{await api("/api/adapters/toggle",{method:"POST",body:JSON.stringify({adapterId:b.dataset.id,enabled:b.dataset.enabled==="1"})});renderAdmin()});grid.querySelectorAll(".adapter-retest").forEach(b=>b.onclick=async()=>{const a=(body.adapters||[]).find(x=>x.id===b.dataset.id);if(!a)return;await api("/api/adapters/retest",{method:"POST",body:JSON.stringify({adapterId:a.id,adapter:a,examplePageUrl:`https://${a.domains[0]}`})});renderAdmin()});grid.querySelectorAll(".adapter-delete").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this adapter?"))return;await api("/api/adapters/delete",{method:"POST",body:JSON.stringify({adapterId:b.dataset.id})});renderAdmin()});}catch(_){}}
-    function enhanceAdapterMaker(){const wrap=$("adapterOverrideWrap"),save=$("adapterSave");if(!wrap||!save||$("adapterUseInSearch"))return;wrap.insertAdjacentHTML("beforebegin",'<label class="pending-note"><input id="adapterUseInSearch" type="checkbox" checked> Use this adapter in main search</label>');save.addEventListener("click",async event=>{event.stopImmediatePropagation();const preview=$("adapterPreview"),result=$("adapterResult");try{const adapter=JSON.parse(preview.textContent);adapter.enabled=$("adapterUseInSearch").checked;let mode="";for(;;){try{const body=await api("/api/adapters/save",{method:"POST",body:JSON.stringify({adapter,saveMode:mode})});result.innerHTML=`<strong>✅ Adapter saved successfully</strong><br>Name: ${escapeHtml(body.adapter.name)}<br>File: ${escapeHtml(body.storage_location)}<br>Main search: ${body.main_search_enabled?"Enabled":"Disabled — retest needed"}`;showToast(`Adapter ${body.adapter.name} saved`);break;}catch(error){if(!/already exists/i.test(error.message||""))throw error;const choice=window.prompt("An adapter with this ID already exists. Type UPDATE to replace it, NEW to save a separate copy, or leave blank to cancel.","");if(!choice)break;mode=/^update$/i.test(choice)?"update":/^new$/i.test(choice)?"new":"";if(!mode){result.textContent="Save cancelled. Type UPDATE or NEW when asked.";break;}}}}catch(error){result.textContent=`❌ ${error.message}`;}},true);const edit=sessionStorage.getItem("adapter-edit");if(edit){try{const a=JSON.parse(edit);$("adapterName").value=a.name||"";$("adapterMain").value=`https://${(a.domains||[])[0]||""}`;$("adapterPage").value=a.maker?.example_page_url||"";$("adapterQuery").value=a.maker?.search_query||"";$("adapterQuality").value=a.maker?.expected_quality||"";$("adapterUseInSearch").checked=Boolean(a.enabled);$("adapterPreview").textContent=JSON.stringify(a,null,2);$("adapterResult").textContent="Editing saved adapter. Click Analyze Site to retest it before saving.";sessionStorage.removeItem("adapter-edit");}catch(_){}}}
-    async function renderSavedAdapters(){try{const body=await api("/api/adapters"),summary=body.summary||{},adapters=body.adapters||[],invalid=body.invalid_files||[];const grid=libraryViewEl.querySelector(".admin-grid");if(!grid||$("savedAdapters"))return;const statusIcon=s=>({Working:"🟢",Failed:"🔴",Disabled:"⚪","Needs retest":"🟡"}[s]||"🟡");grid.insertAdjacentHTML("beforeend",`<section class="admin-panel" id="savedAdapters"><div class="library-toolbar"><h3>Saved Adapters</h3><button class="btn secondary" id="refreshAdapters">Refresh List</button></div><div class="admin-kpi"><span>Total Saved<b>${Number(summary.total||0)}</b></span><span>Enabled in Search<b>${Number(summary.enabled||0)}</b></span><span>Working<b>${Number(summary.working||0)}</b></span><span>Failed<b>${Number(summary.failed||0)}</b></span><span>Disabled<b>${Number(summary.disabled||0)}</b></span></div><div class="pending-note">Adapter storage: <strong>${escapeHtml(body.storage_directory||"adapters/")}</strong></div><div class="row"><div class="field"><label>Find adapter</label><input id="adapterFilter" placeholder="Name or domain"></div><div class="field"><label>Status</label><select id="adapterStatus"><option value="">All</option><option>Working</option><option>Needs retest</option><option>Failed</option><option>Disabled</option><option>Enabled</option></select></div></div><div class="admin-list" id="savedAdapterRows"></div></section>`);const rows=$("savedAdapterRows");const draw=()=>{const term=$("adapterFilter").value.toLowerCase(),filter=$("adapterStatus").value;const visible=adapters.filter(a=>{const text=`${a.name} ${(a.domains||[]).join(" ")}`.toLowerCase();return (!term||text.includes(term))&&(!filter||(filter==="Enabled"?a.enabled:a.display_status===filter));});rows.innerHTML=[...visible.map(a=>`<div class="admin-row"><strong>${statusIcon(a.display_status)} ${escapeHtml(a.name)}</strong><small>ID: ${escapeHtml(a.id)} · Domain: ${escapeHtml((a.domains||[])[0]||"—")}<br>Status: ${escapeHtml(a.display_status)} · Main Search: ${a.enabled?"Enabled":"No"}<br>Last tested: ${escapeHtml(a.health?.last_tested_at?displayTime(a.health.last_tested_at):"Never")} · ${escapeHtml(a.health?.last_test_status||"Not tested")}<br>File: ${escapeHtml(a.storage_location||a.file_name||"")}</small><span class="episode-row-actions"><button class="btn secondary saved-retest" data-id="${escapeHtml(a.id)}">Test</button><button class="btn secondary saved-toggle" data-id="${escapeHtml(a.id)}" data-enabled="${a.enabled?"0":"1"}">${a.enabled?"Disable":"Enable"}</button><button class="btn secondary saved-edit" data-id="${escapeHtml(a.id)}">Edit</button><details><summary>View details</summary><pre>${escapeHtml(JSON.stringify(a,null,2))}</pre></details><button class="btn secondary saved-delete" data-id="${escapeHtml(a.id)}">Delete</button></span></div>`),...invalid.map(f=>`<div class="admin-row"><strong>🔴 Invalid adapter file</strong><small>${escapeHtml(f.storage_location)} · ${escapeHtml(f.error||"Invalid JSON")}</small></div>`)].join("")||'<div class="pending-note">No saved adapters match this filter.</div>';rows.querySelectorAll(".saved-toggle").forEach(b=>b.onclick=async()=>{await api("/api/adapters/toggle",{method:"POST",body:JSON.stringify({adapterId:b.dataset.id,enabled:b.dataset.enabled==="1"})});renderAdmin();});rows.querySelectorAll(".saved-retest").forEach(b=>b.onclick=async()=>{const a=adapters.find(x=>x.id===b.dataset.id);if(!a)return;b.disabled=true;b.textContent="Testing…";try{await api("/api/adapters/retest",{method:"POST",body:JSON.stringify({adapterId:a.id,adapter:a,examplePageUrl:a.maker?.example_page_url||`https://${a.domains[0]}`})});renderAdmin();}catch(e){setStatus(e.message,true);b.disabled=false;b.textContent="Test";}});rows.querySelectorAll(".saved-edit").forEach(b=>b.onclick=()=>{const a=adapters.find(x=>x.id===b.dataset.id);if(a){sessionStorage.setItem("adapter-edit",JSON.stringify(a));libraryState.view="adapters";history.pushState({view:"adapters"},"",libraryRoute("adapters"));renderLibrary();}});rows.querySelectorAll(".saved-delete").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this adapter file?"))return;await api("/api/adapters/delete",{method:"POST",body:JSON.stringify({adapterId:b.dataset.id})});renderAdmin();});};$("adapterFilter").oninput=draw;$("adapterStatus").onchange=draw;$("refreshAdapters").onclick=renderAdmin;draw();}catch(error){setStatus(error.message||"Saved Adapters unavailable",true);}}
-    async function renderLibrary(request=beginLibraryRender()) {
-      if(libraryState.view==="movies") return renderCollection("movie",request);
-      if(libraryState.view==="tv") return renderCollection("tv",request);
-      if(libraryState.view==="missing") return renderMissing(request);
-      if(libraryState.view==="admin") {
-        return renderAdmin();
-      }
-      return renderRecent(request);
-    }
-    async function startLibraryScan() { try { const body=await api("/api/admin/library/scan",{method:"POST",body:JSON.stringify({kind:"full"})}); const jellyfin=body.jellyfin||{}; const jellyfinNote=jellyfin.started?" + Jellyfin refresh started":(jellyfin.configured?" (Jellyfin refresh unavailable)":" (Jellyfin not configured)"); setStatus(`Library scan started${jellyfinNote}`); const timer=setInterval(async()=>{try{const state=await api(`/api/library/scan/status/${body.jobId}`); const p=state.job?.progress||{}; setStatus(`Scanning local library${jellyfin.started?" + Jellyfin":""} • ${p.filesChecked||0} files • ${p.matchingItems||0} matched`); if(state.job?.status!=="running"){clearInterval(timer); setStatus(`Local scan ${state.job?.status||"completed"}${jellyfin.started?"; Jellyfin is refreshing in background":""}`); renderLibrary();}}catch(_){clearInterval(timer)}},1500);}catch(e){setStatus(e.message,true)} }
-    function libraryLinkRows(links) {
-      if (!links.length) return '<div class="pending-note">Direct link nahi mila. Source par show/season page available ho sakta hai.</div>';
-      return `<div class="library-link-list">${links.map((link, index) => {
-        const pending=Boolean(link.pending), key=link.resolve_url||link.url||"";
-        const data=`data-url="${escapeHtml(link.url||"")}" data-resolve="${escapeHtml(link.resolve_url||"")}" data-pending="${pending?"1":"0"}" data-key="${escapeHtml(key)}" data-kind="${escapeHtml(link.kind||"")}"`;
-        return `<div class="file-row library-link-row"><span><b class="link-quality">${index+1}. ${escapeHtml(link.quality_label||link.quality||"Link")}</b>${link.variant?` · ${escapeHtml(link.variant)}`:""}<small>${escapeHtml(link.size||"")}</small></span><span class="episode-row-actions"><button class="btn secondary library-copy" ${data}>${pending?"Get Link":"Copy"}</button><button class="btn secondary library-open" ${data}>Open</button><button class="btn secondary library-telegram icon-btn" ${data} aria-label="Copy Telegram message and open bot" title="Copy Telegram message and open bot">${telegramIconSvg()}</button></span></div>`;
-      }).join("")}</div>`;
-    }
-    async function resolveLibraryLink(button) {
-      let url=button.dataset.url||"";
-      if (button.dataset.pending !== "1") return url;
-      const resolveUrl=button.dataset.resolve||"";
-      if (!resolveUrl) throw new Error("Direct link source missing");
-      button.disabled=true; button.textContent="Getting…";
-      try {
-        const body=await api("/api/resolve",{method:"POST",body:JSON.stringify({url:resolveUrl})});
-        url=body.url||"";
-        if (!url) throw new Error("Direct link not found");
-        const row=button.closest(".library-link-row");
-        row?.querySelectorAll("[data-resolve]").forEach(action=>{action.dataset.url=url;action.dataset.pending="0"});
-        button.textContent="Copy";
-        return url;
-      } finally { button.disabled=false; }
-    }
-    function bindLibraryLinks(panel) {
-      panel.querySelectorAll(".library-copy").forEach(button=>button.onclick=async()=>{try {const url=await resolveLibraryLink(button);if(!url) return;const copied=await copyText(url);button.textContent=copied?"Copied":"Select";setTimeout(()=>button.textContent="Copy",1200);}catch(error){setStatus(error.message,true);}});
-      panel.querySelectorAll(".library-open").forEach(button=>button.onclick=async()=>{const popup=button.dataset.pending==="1"?window.open("","_blank"):null;try {const url=await resolveLibraryLink(button);if(!url) throw new Error("Direct link not found");if(popup) popup.location.href=url;else window.open(url,"_blank");}catch(error){popup?.close();setStatus(error.message,true);}});
-      panel.querySelectorAll(".library-telegram").forEach(button=>button.onclick=async()=>{try {const url=await resolveLibraryLink(button);if(!url) return;const message=button.dataset.kind==="Season Zip"?`/m ${url} -e -up rcl`:`/m ${url} -up rcl`;const copied=await copyText(message);if(!copied) throw new Error("Telegram message copy nahi hua");setStatus("Telegram message copied");showToast("Message copied. Paste it in Telegram and press Send.");window.open("https://t.me/HEROKU8267BOT","_blank");}catch(error){setStatus(error.message||"Telegram action failed",true);}});
-    }
-    async function findFromLibrary(item, episode=null, targetPanel=null, season=null) {
-      const panel=targetPanel || $("libraryLinkResults");
-      if (!panel) return;
-      const suffix=episode?` S${String(episode.seasonNumber||0).padStart(2,"0")}E${String(episode.episodeNumber||0).padStart(2,"0")} ${episode.quality||""} ${(episode.languages||[]).join(" ")}`:"";
-      const query=`${item.title}${item.year?` ${item.year}`:""}${suffix}`.trim();
-      // Series indexes frequently omit the year. A season ZIP lookup should
-      // start with the canonical show title, while episode search keeps its
-      // existing fallback-aware query path.
-      const searchQuery=season ? item.title : query;
-      const lookupLabel=episode?`Finding direct link for S${String(episode.seasonNumber).padStart(2,"0")}E${String(episode.episodeNumber).padStart(2,"0")}…`:season?`Finding Season ${season} ZIP links…`:"Finding links…";
-      panel.innerHTML=`<div class="pending-note">${lookupLabel}</div>`;
-      try {
-        const searchResult=await api(`/api/search?q=${encodeURIComponent(searchQuery)}`);
-        const candidates=searchResult.candidates||[];
-        // Search indexes often put an older season ahead of the show page.
-        // Never hand a clearly different season to the resolver just because it
-        // happens to be the first result. Prefer the requested season, then an
-        // unqualified show page; reject a results page made only of other seasons.
-        const seasonValue=(candidate)=>`${candidate?.title||""} ${candidate?.url||""}`;
-        const explicitSeason=(candidate)=>{
-          const match=seasonValue(candidate).match(/\b(?:season\s*|s)0*(\d{1,2})\b/i);
-          return match?Number(match[1]):null;
-        };
-        const candidate=season?candidates.find(value=>explicitSeason(value)===Number(season)) || candidates.find(value=>explicitSeason(value)===null):candidates[0];
-        if (!candidate) throw new Error("Source par title nahi mila.");
-        if (season && explicitSeason(candidate)!==null && explicitSeason(candidate)!==Number(season)) {
-          throw new Error(`Source par Season ${season} ka result nahi mila; doosre season ke links hide kar diye gaye.`);
-        }
-        const result=await api("/api/find",{method:"POST",body:JSON.stringify({query:searchQuery,candidate,quality:state.quality,episodeTarget:episode?{season:Number(episode.seasonNumber),episode:Number(episode.episodeNumber)}:null,seasonTarget:season?Number(season):null})});
-        const target=episode?`<div class="pending-note">${result.episodeFallback?"Exact episode nahi mila — season/show fallback shown.":`Direct episode result: S${String(episode.seasonNumber).padStart(2,"0")}E${String(episode.episodeNumber).padStart(2,"0")}`}</div>`:season?`<div class="pending-note">Season ${season} ZIP links only</div>`:"";
-        panel.innerHTML=target+libraryLinkRows(result.links||[]);
-        bindLibraryLinks(panel);
-      } catch(error) { panel.innerHTML=`<div class="pending-note">${escapeHtml(error.message||"Link lookup failed.")}</div>`; setStatus(error.message||"Link lookup failed",true); }
-    }
-    function libraryImportPanel(item) { if (!item.needsMatch && !item.tmdb_id) return ""; const match= item.needsMatch ? `<p class="import-match-copy">Search TMDB, choose the correct title, then preview the exact folder and filenames before any change is made.</p><div class="match-search"><input id="tmdbQuery" aria-label="Search TMDB" value="${escapeHtml(item.title)}"><button class="btn secondary" id="tmdbSearch">Search TMDB</button></div><div class="tmdb-results" id="tmdbResults" aria-live="polite"></div>` : `<p class="import-match-copy">Matched to TMDB. File renaming is optional and always shows a preview first.</p><button class="btn secondary" id="renamePreview">Preview safe rename</button><div id="renameReview" aria-live="polite"></div>`; return `<section class="detail-section import-match" id="libraryImport"><h3>${item.needsMatch?"Identify this title":"Organize local files"}</h3>${match}</section>`; }
-    function bindLibraryImport(item, kind, id) {
-      $("tmdbSearch")?.addEventListener("click", async () => {
-        const output=$("tmdbResults"), query=$("tmdbQuery").value.trim();
-        if (!query) return;
-        output.textContent="Searching TMDB…";
-        try {
-          const body=await api("/api/admin/library/tmdb-search", {method:"POST",body:JSON.stringify({type:kind,query})});
-          const rows=body.items||[];
-          output.innerHTML=rows.length ? rows.map(row => {
-            const poster=row.posterPath ? libraryImage(`/api/tmdb-image?path=w92${row.posterPath}`) : "";
-            return `<button class="tmdb-choice" data-id="${Number(row.id)||0}">${poster?`<img src="${escapeHtml(poster)}" alt="">`:'<span class="tmdb-poster-placeholder" aria-hidden="true"></span>'}<span><strong>${escapeHtml(row.title||"Untitled")}</strong><br><small>${escapeHtml(row.year||"Year unknown")}</small></span><span>Match</span></button>`;
-          }).join("") : '<div class="pending-note">No TMDB results. Try a shorter title or add the year.</div>';
-          output.querySelectorAll(".tmdb-choice").forEach(button => button.onclick=async () => {
-            button.disabled=true; button.lastElementChild.textContent="Matching…";
-            try {
-              await api("/api/admin/library/manual-match", {method:"POST",body:JSON.stringify({itemId:item.id,tmdbId:Number(button.dataset.id)})});
-              showToast("TMDB match saved — review the rename preview when ready");
-              await openLibraryDetail(kind,id,{push:false,season:libraryState.detail?.season});
-            } catch(error) { button.disabled=false; button.lastElementChild.textContent="Match"; showToast(error.message||"TMDB match failed"); }
-          });
-        } catch(error) { output.innerHTML=`<div class="pending-note">${escapeHtml(error.message||"TMDB search failed.")}</div>`; }
-      });
-      $("renamePreview")?.addEventListener("click", async () => {
-        const review=$("renameReview"), button=$("renamePreview");
-        button.disabled=true; button.textContent="Building preview…";
-        try {
-          const body=await api("/api/admin/library/rename-preview", {method:"POST",body:JSON.stringify({itemId:item.id})});
-          const plan=body.plan, moves=plan.moves||[];
-          review.innerHTML=`<div class="rename-preview"><strong>${plan.writable?"Nothing has been renamed yet. Review the planned changes:":"This media folder is read-only; preview only:"}</strong>${moves.map(move=>`<div class="rename-move"><span>${escapeHtml(move.from)}</span><b>→</b><span>${escapeHtml(move.to)}</span></div>`).join("")}${plan.writable?'<label class="rename-confirm"><input type="checkbox" id="renameConfirm">I checked this preview. Rename these local files now.</label><button class="btn" id="applyRename" disabled>Rename files</button>':"<div class='pending-note'>Enable write access to the media folder before applying this preview.</div>"}</div>`;
-          $("renameConfirm")?.addEventListener("change", event => { $("applyRename").disabled=!event.target.checked; });
-          $("applyRename")?.addEventListener("click", async () => {
-            const apply=$("applyRename"); apply.disabled=true; apply.textContent="Renaming…";
-            try {
-              const result=await api("/api/admin/library/rename", {method:"POST",body:JSON.stringify({itemId:item.id,confirmed:true})});
-              showToast(`${result.renamed||0} file(s) renamed`);
-              await openLibraryDetail(kind,id,{push:false,season:libraryState.detail?.season});
-            } catch(error) { apply.disabled=false; apply.textContent="Rename files"; showToast(error.message||"Rename failed"); }
-          });
-        } catch(error) { review.innerHTML=`<div class="pending-note">${escapeHtml(error.message||"Could not prepare rename preview.")}</div>`; }
-        finally { button.disabled=false; button.textContent="Preview safe rename"; }
-      });
-    }
-    async function openLibraryDetail(kind,id,options={}) { try { const {push=true,season=null}=options; if(push){ saveLibraryScroll(); history.pushState({view:kind==="movie"?"movies":"tv",detail:{kind,id,season},scrollY:window.scrollY},"",libraryDetailUrl(kind,id,season)); } libraryState.detail={kind,id,season}; const body=await api(`/api/library/${kind==="movie"?"movies":"tv"}/${id}`), item=body.item; if(!item) throw new Error("Item unavailable"); let seasons=[]; if(kind==="tv") seasons=(await api(`/api/library/tv/${id}/seasons`)).items||[]; const poster=libraryImage(item.posterUrl), backdrop=libraryImage(item.backdropUrl); const files=(item.files||[]).slice(0,12).map(f=>`<div class="file-row"><span>${escapeHtml(f.filename)}</span><span>${escapeHtml(f.resolution||"")} · ${bytes(f.size)}</span></div>`).join(""); const seasonHtml=seasons.map(s=>`<details class="season-accordion" data-season="${s.seasonNumber}" ${Number(season)===Number(s.seasonNumber)?"open":""}><summary>Season ${s.seasonNumber} · ${s.availableEpisodes}/${s.totalEpisodes||"?"} ${statusBadge(s.status)}</summary><div class="episode-list">${(s.episodes||[]).map(e=>{const state=e.available?"available":"missing"; const label=e.available?(e.quality||"Available"):"Missing"; return `<div class="episode-entry"><div class="episode-row ${state}" data-available="${e.available?"true":"false"}"><span>E${String(e.episodeNumber||0).padStart(2,"0")} · ${escapeHtml(e.title||e.quality||"Episode")} · ${escapeHtml(label)}</span><span class="episode-row-actions"><button class="btn secondary episode-find" data-season="${s.seasonNumber}" data-episode="${e.episodeNumber}" data-quality="${escapeHtml(e.quality||"")}" data-lang="${escapeHtml((e.languages||[]).join(" "))}">Find Link</button></span></div><div class="episode-link-result" aria-live="polite"></div></div>`}).join("")||'<div class="pending-note">No local episode files.</div>'}</div></details>`).join(""); libraryDetailEl.innerHTML=`<div class="detail-sheet"><div class="detail-hero" style="background-image:${backdrop?`url('${escapeHtml(backdrop)}')`:"none"}">${poster?`<img class="detail-poster" src="${escapeHtml(poster)}" alt="">`:""}<div><h2 class="detail-title">${escapeHtml(item.title)}</h2><div class="library-card-meta">${escapeHtml(item.year||"")} · ${escapeHtml(item.originalTitle||item.original_language||"Unknown")} · ${escapeHtml((item.genres||[]).join(", "))} ${item.runtime?`· ${escapeHtml(item.runtime)} min`:""} ${item.rating?`· ★ ${Number(item.rating).toFixed(1)}`:""}</div><p class="detail-overview">${escapeHtml(item.overview||"No overview available.")}</p><div class="detail-actions">${kind==="movie"?'<button class="btn" id="detailFind">Find Links</button>':""}<button class="btn secondary" id="detailClose">Close</button><button class="btn secondary" id="detailRefresh">Refresh Library</button></div></div></div><div class="detail-body"><section class="detail-section"><h3>Local availability</h3><div class="library-card-meta">${statusBadge(item.needsMatch?"NEEDS MATCH":item.available?"AVAILABLE":"MISSING")} <span>${item.total_files||0} files</span><span>${bytes(item.total_size)}</span><span>${escapeHtml((item.qualities||[]).join(" · ")||"Unknown quality")}</span></div></section>${libraryImportPanel(item)}${kind==="movie"?'<section class="detail-section" id="libraryLinkResults"></section>':""}${kind==="tv"?`<section class="detail-section"><h3>Seasons</h3>${seasonHtml||'<div class="pending-note">Season metadata will appear after matching.</div>'}</section>`:`<section class="detail-section"><h3>Files</h3><div class="file-list">${files||'<div class="pending-note">No active local files.</div>'}</div></section>`}</div></div>`; libraryDetailEl.classList.add("open"); bindLibraryImport(item,kind,id); $("detailClose").onclick=closeLibraryDetail; $("detailFind")?.addEventListener("click",()=>findFromLibrary(item)); $("detailRefresh").onclick=async()=>{const button=$("detailRefresh"); button.disabled=true; button.textContent="Checking files…"; try { const scan=await api(`/api/admin/library/refresh/${item.id}`,{method:"POST",body:"{}"}); const wait=async()=>{const state=await api(`/api/library/scan/status/${scan.jobId}`); if(state.job?.status==="running") return setTimeout(wait,500); if(state.job?.status!=="completed") throw new Error(state.job?.error||"Library refresh finished with warnings"); await openLibraryDetail(kind,id,{push:false,season:libraryState.detail?.season}); showToast("Library refreshed — episode availability updated"); }; await wait(); } catch(error) { button.disabled=false; button.textContent="Refresh Library"; showToast(error.message||"Library refresh failed"); }}; libraryDetailEl.querySelectorAll(".season-accordion").forEach(detail=>detail.addEventListener("toggle",()=>{if(!detail.open)return; libraryState.detail={kind,id,season:Number(detail.dataset.season)}; history.replaceState({...history.state,detail:libraryState.detail},"",libraryDetailUrl(kind,id,libraryState.detail.season));})); libraryDetailEl.querySelectorAll(".episode-find").forEach(b=>b.onclick=()=>{libraryDetailEl.querySelectorAll(".episode-link-result").forEach(panel=>{if(panel!==b.closest(".episode-entry")?.querySelector(".episode-link-result")) panel.innerHTML="";});findFromLibrary(item,{seasonNumber:b.dataset.season,episodeNumber:b.dataset.episode,quality:b.dataset.quality,languages:b.dataset.lang.split(" ")},b.closest(".episode-entry")?.querySelector(".episode-link-result"));}); } catch(e){setStatus(e.message,true)} }
-    function attachSeasonZipActions() {
-      libraryDetailEl.querySelectorAll(".season-accordion").forEach(detail => {
-        if (detail.dataset.seasonZipBound === "1") return;
-        const seasonNumber=Number(detail.dataset.season), episodeList=detail.querySelector(".episode-list");
-        if (!seasonNumber || !episodeList) return;
-        detail.dataset.seasonZipBound="1";
-        const tools=document.createElement("div");
-        tools.className="season-zip-tools";
-        tools.innerHTML=`<button class="btn secondary season-zip-find">Find Season ${seasonNumber} ZIP Links</button><div class="season-zip-result" aria-live="polite"></div>`;
-        episodeList.before(tools);
-        tools.querySelector(".season-zip-find").onclick=async()=>{
-          const current=libraryState.detail;
-          if (!current?.id) return;
-          try {
-            const body=await api(`/api/library/tv/${current.id}`), item=body.item;
-            if (!item) throw new Error("Show unavailable");
-            findFromLibrary(item,null,tools.querySelector(".season-zip-result"),seasonNumber);
-          } catch(error) {
-            tools.querySelector(".season-zip-result").innerHTML=`<div class="pending-note">${escapeHtml(error.message||"Season ZIP lookup failed.")}</div>`;
-          }
-        };
-      });
-    }
-    new MutationObserver(attachSeasonZipActions).observe(libraryDetailEl,{childList:true,subtree:true});
-    function closeLibraryDetail(){ const wasDeepLink=Boolean(libraryDetailFromUrl()); libraryDetailEl.classList.remove("open");libraryDetailEl.innerHTML="";libraryState.detail=null; if(wasDeepLink){ history.replaceState({view:libraryState.view},"",libraryRoute(libraryState.view)); restoreLibraryScroll(); } }
-    document.querySelectorAll("#appNav [data-view],#bottomNav [data-view],#mobileMoreMenu [data-view]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.view)));
-    $("mobileMoreBtn")?.addEventListener("click",()=>{const menu=$("mobileMoreMenu"),button=$("mobileMoreBtn"),open=menu.hidden;menu.hidden=!open;button.setAttribute("aria-expanded",String(open));});
-    document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMobileMore();});
-    document.addEventListener("pointerdown",event=>{const menu=$("mobileMoreMenu"),button=$("mobileMoreBtn");if(menu&&!menu.hidden&&!menu.contains(event.target)&&!button?.contains(event.target))closeMobileMore();});
-    window.addEventListener("popstate",async()=>{const view=libraryViewFromPath(), detail=libraryDetailFromUrl(); await navigate(view,false); if(detail) openLibraryDetail(detail.kind,detail.id,{push:false,season:detail.season}); else {closeLibraryDetail();restoreLibraryScroll();}}); libraryDetailEl.addEventListener("click",e=>{if(e.target===libraryDetailEl)closeLibraryDetail()}); window.addEventListener("scroll",()=>backToTopEl.classList.toggle("visible",window.scrollY>700)); backToTopEl.onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
-    if(isLibraryRoute()) { const detail=libraryDetailFromUrl(); navigate(libraryViewFromPath(),false).then(()=>{ if(detail) openLibraryDetail(detail.kind,detail.id,{push:false,season:detail.season}); else restoreLibraryScroll(); }); }
+    const backToTopEl = $("backToTop");
+    window.addEventListener("scroll", () => backToTopEl.classList.toggle("visible", window.scrollY > 700));
+    backToTopEl.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
     loadWallpapers();
   </script>
 </body>
@@ -6084,13 +5173,7 @@ class AppHandler(BaseHTTPRequestHandler):
             self.send_header("cache-control", "no-store")
             self.end_headers()
             return
-        if route_path == "/admin/workflow-analyzer":
-            self.send_response(HTTPStatus.FOUND)
-            self.send_header("Location", f"{APP_BASE_PATH}/admin/sources")
-            self.send_header("cache-control", "no-store")
-            self.end_headers()
-            return
-        if route_path in {"/", "/library/movies", "/library/tv", "/library/missing", "/library/recent", "/admin", "/admin/sources"}:
+        if route_path == "/":
             if not is_authorized(self, parsed):
                 response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Token required"})
                 return
@@ -6105,59 +5188,11 @@ class AppHandler(BaseHTTPRequestHandler):
         if route_path == "/health":
             response(self, HTTPStatus.OK, {"ok": True})
             return
-        if route_path == "/api/admin/sources":
-            if not is_admin(self, parsed):
-                response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Admin authorization required"})
-            else:
-                response(self, HTTPStatus.OK, {"ok": True, "sources": combined_sources()})
-            return
-        if route_path == "/api/adapters":
-            if not is_admin(self, parsed):
-                response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Admin authorization required"})
-            else:
-                inventory = ADAPTERS.inventory()
-                records = []
-                for item in inventory["adapters"]:
-                    adapter = dict(item["adapter"])
-                    health = adapter.get("health", {})
-                    if not adapter.get("enabled"):
-                        status = "Disabled"
-                    elif not adapter.get("maker", {}).get("ready_to_save"):
-                        # Older adapters may have been saved when a page was
-                        # reachable even though the final-link flow was never
-                        # verified.  Keep them available for review, but do
-                        # not present that as a working download adapter.
-                        status = "Needs retest"
-                    elif health.get("last_test_status") == "passed" and health.get("status") == "Working":
-                        status = "Working"
-                    elif health.get("last_test_status") == "failed":
-                        status = "Failed"
-                    else:
-                        status = "Needs retest"
-                    adapter.update({"file_name": item["file_name"], "storage_location": item["storage_location"], "display_status": status})
-                    records.append(adapter)
-                summary = {
-                    "total": len(records),
-                    "enabled": sum(bool(item.get("enabled")) for item in records),
-                    "working": sum(item["display_status"] == "Working" for item in records),
-                    "failed": sum(item["display_status"] == "Failed" for item in records) + len(inventory["invalid_files"]),
-                    "disabled": sum(item["display_status"] == "Disabled" for item in records),
-                }
-                response(self, HTTPStatus.OK, {"ok": True, "summary": summary, "adapters": records, "invalid_files": inventory["invalid_files"], "storage_directory": inventory["storage_directory"]})
-            return
         if route_path == "/api/wallpapers":
             if not is_authorized(self, parsed):
                 response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Token required"})
                 return
             response(self, HTTPStatus.OK, {"ok": True, "images": tmdb_backdrop_urls()})
-            return
-        if library_response(self, parsed, route_path):
-            return
-        if library_admin_dashboard_response(self, parsed, route_path):
-            return
-        if library_root_folder_response(self, parsed, route_path):
-            return
-        if admin_setup_get(self, parsed, route_path):
             return
         if route_path == "/api/tmdb-image":
             if not is_authorized(self, parsed):
@@ -6190,24 +5225,6 @@ class AppHandler(BaseHTTPRequestHandler):
             self.send_header("cache-control", "public, max-age=86400")
             self.end_headers()
             self.wfile.write(raw)
-            return
-        if route_path == "/api/library-details":
-            if not is_authorized(self, parsed):
-                response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Token required"})
-                return
-            jellyfin_id = parse_qs(parsed.query).get("id", [""])[0].strip()
-            if not re.fullmatch(r"[A-Za-z0-9-]{8,80}", jellyfin_id):
-                response(self, HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid Jellyfin show"})
-                return
-            item = jellyfin_library_item_by_id(jellyfin_id)
-            if not item or item.get("type") != "Series":
-                response(self, HTTPStatus.NOT_FOUND, {"ok": False, "error": "Jellyfin TV show not found"})
-                return
-            response(
-                self,
-                HTTPStatus.OK,
-                {"ok": True, "detail": jellyfin_show_availability(jellyfin_id, item.get("tmdb_id", ""))},
-            )
             return
         if route_path == "/api/search":
             if not is_authorized(self, parsed):
@@ -6287,86 +5304,6 @@ class AppHandler(BaseHTTPRequestHandler):
             response(self, HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON"})
             return
 
-        if admin_setup_post(self, parsed, route_path, payload):
-            return
-        if library_admin_post(self, parsed, route_path, payload):
-            return
-        if route_path.startswith("/api/admin/sources/"):
-            if not is_admin(self, parsed):
-                response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Admin authorization required"}); return
-            action = route_path[len("/api/admin/sources/"):]
-            try:
-                if action == "wizard/search":
-                    site_url, query = str(payload.get("siteUrl") or "").strip(), str(payload.get("query") or "").strip()
-                    if not site_url or not query: raise ValueError("Website URL and example search title are required")
-                    candidates, detail = discover_search_results(site_url, query)
-                    print(f"Source onboarding search: site={urlparse(site_url).hostname} query={query!r} status={detail.get('status')} results={len(candidates)} attempts={detail.get('attempts')}")
-                    response(self, HTTPStatus.OK, {"ok": True, "candidates": candidates})
-                elif action == "wizard/analyze":
-                    candidate = payload.get("candidate") or {}
-                    result = analyze_adapter({"siteName": urlparse(str(payload.get("siteUrl") or "")).hostname or "New Source", "mainSiteUrl": payload.get("siteUrl"), "examplePageUrl": candidate.get("url"), "searchQuery": payload.get("query") or "", "expectedQuality": ""})
-                    workflow = analyze_movie_workflow(str(payload.get("siteUrl") or ""), str(candidate.get("url") or ""))
-                    verified_workflow = bool(any(item.get("is_final_file") and item.get("final_url") for item in workflow.get("results", [])))
-                    # Onboarding has a stricter contract than the legacy
-                    # adapter maker: a new source is saved only after this
-                    # exact selected result reached a real file response.
-                    result["report"]["final_link_detected"] = verified_workflow
-                    result["report"]["ready_to_save"] = bool(result["report"].get("search_test_successful")) and verified_workflow
-                    result["adapter"].setdefault("maker", {})["ready_to_save"] = result["report"]["ready_to_save"]
-                    result["adapter"]["maker"]["workflow_verified"] = verified_workflow
-                    result["adapter"]["maker"]["workflow_status"] = workflow.get("status")
-                    # Sources onboarding has already run the workflow engine;
-                    # save this explicit opt-in so Find Links can use the same
-                    # engine if the normal adapter later finds no final file.
-                    if verified_workflow:
-                        enable_workflow_fallback_for_verified_onboarding(result["adapter"])
-                    print(f"Source onboarding workflow: site={urlparse(str(payload.get('siteUrl') or '')).hostname} candidate={urlparse(str(candidate.get('url') or '')).path} status={workflow.get('status')} results={len(workflow.get('results', []))}")
-                    response(self, HTTPStatus.OK, {"ok": True, **result, "workflow": workflow})
-                else:
-                    source_id, kind = str(payload.get("id") or ""), str(payload.get("kind") or "")
-                    if not source_id or kind not in {"runtime", "adapter"}: raise ValueError("Invalid source")
-                    if kind == "runtime":
-                        source = next((item for item in (LIBRARY.list_sources() if LIBRARY else []) if item["id"] == source_id), None)
-                        if not source: raise ValueError("Source not found")
-                        if action == "toggle":
-                            source["enabled"] = bool(payload.get("enabled")); LIBRARY.save_source(source); apply_persisted_configuration()
-                        elif action == "delete": LIBRARY.delete_source(source_id)
-                        elif action == "test":
-                            try: search_movie_on_site("test", limit=1, timeout=10, max_html_bytes=1_000_000, site=source["base_url"]); LIBRARY.record_source_check(source_id, "Working")
-                            except Exception as exc: LIBRARY.record_source_check(source_id, "Failed", str(exc))
-                        else: raise ValueError("Unknown source action")
-                    else:
-                        adapter = next((item for item in ENABLED_ADAPTERS if item["id"] == source_id), None)
-                        if not adapter: raise ValueError("Adapter not found")
-                        if action == "toggle": adapter["enabled"] = bool(payload.get("enabled")); ADAPTERS.replace(adapter); ENABLED_ADAPTERS[:] = ADAPTERS.list()
-                        elif action == "delete": ADAPTERS.delete(source_id); ENABLED_ADAPTERS[:] = ADAPTERS.list()
-                        elif action == "test":
-                            result = analyze_adapter({"siteName": adapter["name"], "mainSiteUrl": "https://" + adapter["domains"][0], "examplePageUrl": adapter.get("maker", {}).get("example_page_url") or "https://" + adapter["domains"][0], "searchQuery": adapter.get("maker", {}).get("search_query") or "test", "expectedQuality": adapter.get("maker", {}).get("expected_quality") or ""})
-                            adapter["health"] = {"status": "Working" if result["report"]["ready_to_save"] else "Needs review", "last_test_status": "passed" if result["report"]["ready_to_save"] else "failed", "last_tested_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}; ADAPTERS.replace(adapter); ENABLED_ADAPTERS[:] = ADAPTERS.list()
-                        else: raise ValueError("Unknown source action")
-                    response(self, HTTPStatus.OK, {"ok": True, "sources": combined_sources()})
-            except (ValueError, RuntimeError) as exc:
-                print(f"Source onboarding failed: action={action} error={exc}")
-                response(self, HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-        if route_path == "/api/admin/workflow-analyzer":
-            if not is_admin(self, parsed):
-                response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Admin authorization required"})
-                return
-            try:
-                site_url = str(payload.get("siteUrl") or "").strip()
-                movie_url = str(payload.get("movieUrl") or "").strip()
-                quality = str(payload.get("quality") or "").strip() or None
-                if not site_url or not movie_url:
-                    raise ValueError("Site URL and movie page URL are required")
-                response(self, HTTPStatus.OK, analyze_movie_workflow(site_url, movie_url, quality))
-            except ValueError as exc:
-                response(self, HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            except Exception:
-                # Do not let an analyzer failure crash the production handler
-                # or disclose session/transport details to the browser.
-                response(self, HTTPStatus.BAD_GATEWAY, {"ok": False, "error": "Workflow analysis failed"})
-            return
         if route_path.startswith("/api/adapters/"):
             if not is_admin(self, parsed):
                 response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Admin authorization required"})
