@@ -3892,6 +3892,7 @@ def clean_movie_title_for_tmdb(title: str) -> tuple[str, str, bool]:
     if year_match:
         year = year_match.group(1)
     cleaned = re.sub(r"\[[^\]]+\]", " ", cleaned)
+    cleaned = re.sub(r"\{[^}]*\}", " ", cleaned)
     cleaned = re.sub(r"\((?!\s*(?:19\d{2}|20\d{2})\s*\))[^)]*\)", " ", cleaned)
     cleaned = re.sub(r"\b(?:season|series)\s*\d+(?:\s*[-–]\s*\d+)?\b", " ", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"\bs\d{1,2}(?:\s*[-–]\s*s?\d{1,2})?\b", " ", cleaned, flags=re.IGNORECASE)
@@ -3905,7 +3906,7 @@ def clean_movie_title_for_tmdb(title: str) -> tuple[str, str, bool]:
     )[0]
     cleaned = re.sub(r"\b(19\d{2}|20\d{2})\b", " ", cleaned)
     cleaned = re.sub(
-        r"\b(480p|720p|1080p|2160p|4k|uhd|hd|imax|extended|directors?|theatrical|uncut|cut|hdrip|webrip|web-dl|bluray|brrip|dvdrip|x264|x265|hevc|10bit|esub|msubs|subtitles|hindi|english|dual|audio|org|multi|season|series|amazon|prime|netflix|hotstar|disney|zee5|sonyliv|jio|cinema|mx|player|bollywood|tollywood|kollywood|south)\b",
+        r"\b(480p|720p|1080p|2160p|4k|uhd|hd|imax|extended|directors?|theatrical|uncut|cut|hdrip|webrip|web-dl|bluray|brrip|dvdrip|x264|x265|hevc|10bit|esub|esubs|msubs|hsubs|subtitles|subbed|dubbed|anime|donghua|complete|hindi|english|dual|audio|org|multi|season|series|amazon|prime|netflix|hotstar|disney|zee5|sonyliv|jio|cinema|mx|player|bollywood|tollywood|kollywood|south)\b",
         " ",
         cleaned,
         flags=re.IGNORECASE,
@@ -3924,11 +3925,7 @@ def result_year(result: dict[str, Any]) -> str:
     return match.group(1) if match else ""
 
 
-def tmdb_result_score(result: dict[str, Any], query: str, year: str, prefer_tv: bool) -> float:
-    poster_path = str(result.get("poster_path") or "")
-    if not poster_path.startswith("/"):
-        return -1
-
+def _tmdb_best_name_score(result: dict[str, Any], query: str) -> float:
     query_norm = normalized_title(query)
     names = [
         normalized_title(str(result.get(key) or ""))
@@ -3936,7 +3933,7 @@ def tmdb_result_score(result: dict[str, Any], query: str, year: str, prefer_tv: 
     ]
     names = [name for name in names if name]
     if not query_norm or not names:
-        return -1
+        return -1.0
 
     query_tokens = set(query_norm.split())
     best_name_score = 0.0
@@ -3944,16 +3941,27 @@ def tmdb_result_score(result: dict[str, Any], query: str, year: str, prefer_tv: 
         name_tokens = set(name.split())
         overlap = len(query_tokens & name_tokens) / max(1, len(query_tokens | name_tokens))
         if name == query_norm:
-            best_name_score = max(best_name_score, 100)
-        elif query_norm in name or name in query_norm:
-            best_name_score = max(best_name_score, 78)
+            best_name_score = max(best_name_score, 100.0)
+        elif (query_norm in name or name in query_norm) and overlap >= 0.5:
+            best_name_score = max(best_name_score, 78.0)
         else:
-            best_name_score = max(best_name_score, overlap * 70)
+            best_name_score = max(best_name_score, overlap * 70.0)
+    return best_name_score
+
+
+def tmdb_result_score(result: dict[str, Any], query: str, year: str, prefer_tv: bool) -> float:
+    poster_path = str(result.get("poster_path") or "")
+    if not poster_path.startswith("/"):
+        return -1
+
+    best_name_score = _tmdb_best_name_score(result, query)
+    if best_name_score < 0:
+        return -1
 
     media_type = str(result.get("media_type") or "")
     if not media_type:
         media_type = "tv" if result.get("name") or result.get("first_air_date") else "movie"
-    media_score = 18 if (prefer_tv and media_type == "tv") or (not prefer_tv and media_type == "movie") else -8
+    media_score = 18 if (prefer_tv and media_type == "tv") or (not prefer_tv and media_type == "movie") else -25
     year_score = 0
     if year:
         candidate_year = result_year(result)
@@ -3965,48 +3973,51 @@ def tmdb_result_score(result: dict[str, Any], query: str, year: str, prefer_tv: 
     return best_name_score + media_score + year_score + popularity
 
 
-def tmdb_poster_url(title: str, timeout: float = 4.0) -> str:
+def tmdb_poster_url(title: str, timeout: float = 4.0, prefer_tv: bool | None = None) -> str:
     if not TMDB_API_KEY:
         return ""
-    query, year, is_series = clean_movie_title_for_tmdb(title)
+    query, year, detected_series = clean_movie_title_for_tmdb(title)
     if not query:
         return ""
-    cache_key = f"{query.lower()}|{year}|{'tv' if is_series else 'movie'}"
+    is_series = detected_series if prefer_tv is None else bool(prefer_tv)
+    expected_media = "tv" if is_series else "movie"
+    cache_key = f"{query.lower()}|{year}|{expected_media}"
     cached = TMDB_POSTER_CACHE.get(cache_key)
     now = time.time()
     if cached and now - cached[0] < TMDB_CACHE_SECONDS:
         return cached[1]
 
     base_params = f"api_key={quote_plus(TMDB_API_KEY)}&query={quote_plus(query)}&include_adult=false"
-    movie_params = base_params + (f"&year={quote_plus(year)}" if year else "")
-    tv_params = base_params + (f"&first_air_date_year={quote_plus(year)}" if year else "")
-    urls = [
-        f"https://api.themoviedb.org/3/search/tv?{tv_params}",
-        f"https://api.themoviedb.org/3/search/movie?{movie_params}",
-        f"https://api.themoviedb.org/3/search/multi?api_key={quote_plus(TMDB_API_KEY)}&query={quote_plus(query)}&include_adult=false",
-    ]
-    if not is_series:
-        urls[0], urls[1] = urls[1], urls[0]
+    # Strictly query the matching TMDB endpoint so a TV show (e.g. an anime
+    # sharing a word with a blockbuster) never steals a movie poster and vice versa.
+    if is_series:
+        tv_params = base_params + (f"&first_air_date_year={quote_plus(year)}" if year else "")
+        search_url = f"https://api.themoviedb.org/3/search/tv?{tv_params}"
+    else:
+        movie_params = base_params + (f"&year={quote_plus(year)}" if year else "")
+        search_url = f"https://api.themoviedb.org/3/search/movie?{movie_params}"
+
     poster = ""
     try:
+        request = Request(
+            search_url,
+            headers={"accept": "application/json", "user-agent": "EvidenceLinkHelper/1.0"},
+        )
+        with urlopen(request, timeout=timeout) as handle:
+            payload = json.loads(handle.read(750_000).decode("utf-8", errors="replace"))
         results: list[dict[str, Any]] = []
-        for url in urls:
-            request = Request(
-                url,
-                headers={"accept": "application/json", "user-agent": "EvidenceLinkHelper/1.0"},
-            )
-            with urlopen(request, timeout=timeout) as handle:
-                payload = json.loads(handle.read(750_000).decode("utf-8", errors="replace"))
-            endpoint_media = "tv" if "/search/tv" in url else "movie" if "/search/movie" in url else ""
-            for result in payload.get("results") or []:
-                if result.get("media_type") == "person":
-                    continue
-                item = dict(result)
-                if endpoint_media and not item.get("media_type"):
-                    item["media_type"] = endpoint_media
-                results.append(item)
+        for result in payload.get("results") or []:
+            if result.get("media_type") == "person":
+                continue
+            item = dict(result)
+            item["media_type"] = expected_media
+            results.append(item)
         best = max(results, key=lambda item: tmdb_result_score(item, query, year, is_series), default={})
-        if best and tmdb_result_score(best, query, year, is_series) >= 45:
+        if (
+            best
+            and _tmdb_best_name_score(best, query) >= 45
+            and tmdb_result_score(best, query, year, is_series) >= 55
+        ):
             poster = f"{TMDB_IMAGE_BASE}{best['poster_path']}"
     except Exception as exc:
         safe_log_warning("TMDB poster lookup failed", exc)
@@ -4015,29 +4026,32 @@ def tmdb_poster_url(title: str, timeout: float = 4.0) -> str:
 
 
 def title_matches_search_query(title: str, search_query: str) -> bool:
-    """Return true only when every searched title word is present as a word.
+    """Return true only when the search query represents most of the clean title.
 
-    This is intentionally stricter than substring matching: searching ``Ikka``
-    must not treat ``Nikka`` as the same film.  It lets a clean user query
-    rescue a noisy release title after the title-specific TMDB lookup fails.
+    This prevents both partial-word mismatches (``Ikka`` vs ``Nikka``) and
+    short-query hijacking (searching ``King`` must never apply King's movie
+    poster to ``The Daily Life of the Immortal King``).
     """
     query_tokens = set(normalized_title(search_query).split())
-    title_tokens = set(normalized_title(title).split())
-    return bool(query_tokens) and query_tokens <= title_tokens
+    cleaned_title, _, _ = clean_movie_title_for_tmdb(title)
+    title_tokens = set(normalized_title(cleaned_title or title).split())
+    if not query_tokens or not (query_tokens <= title_tokens):
+        return False
+    return (len(query_tokens) / max(1, len(title_tokens))) >= 0.5
 
 
 def tmdb_poster_for_candidate(title: str, search_query: str = "") -> str:
     """Prefer the release-title lookup, then safely retry the exact query.
 
     Source titles commonly append distributor/language words that are not part
-    of the TMDB title.  The fallback is limited to candidates whose visible
-    title contains every query word, so unrelated search results never inherit
-    the requested movie's poster.
+    of the TMDB title.  The fallback is restricted to candidates whose cleaned
+    title closely matches the query and keeps the candidate's own TV/movie type.
     """
+    _, _, is_series = clean_movie_title_for_tmdb(title)
     poster = tmdb_poster_url(title)
     if poster or not title_matches_search_query(title, search_query):
         return poster
-    return tmdb_poster_url(search_query)
+    return tmdb_poster_url(search_query, prefer_tv=is_series)
 
 
 def tmdb_backdrop_urls(timeout: float = 4.0) -> list[str]:
