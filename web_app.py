@@ -3039,7 +3039,21 @@ HTML = r"""<!doctype html>
     }
 
     function renderLinkFilters(items) {
-      const seasons = [...new Set(items.map((item) => item.season).filter(Boolean))];
+      const activeContent = state.contents[state.selectedContent] || null;
+      const isEpisodic =
+        activeContent?.mediaType === "tv"
+        || Boolean(state.episodeTarget)
+        || items.some((item) => {
+          const kind = String(item.kind || "");
+          return kind === "Season Zip" || kind.startsWith("Episode");
+        });
+      const seasons = isEpisodic
+        ? [...new Set(items.map((item) => item.season).filter(Boolean))].sort((a, b) => {
+            const num = (label) => Number((String(label).match(/\d+/) || [999])[0]);
+            return num(a) - num(b);
+          })
+        : [];
+      if (!seasons.length) state.seasonFilter = "all";
       const types = [...new Set(items.map(linkType).filter((type) => type !== "file" || items.length > 1))];
       if (!seasons.length && types.length <= 1) {
         linkFiltersEl.innerHTML = "";
@@ -3783,18 +3797,66 @@ def delivery_filename(value: str) -> str:
     return match.group(0).split("?", 1)[0].split("#", 1)[0] if match else ""
 
 
+def series_metadata_text(*values: str) -> str:
+    """Return text safe for season/episode matching, stripping URL host/query noise.
+
+    CDN subdomains and short mirror paths like ``s3.cdn.example`` or ``/s1/``
+    must never turn a movie download into a TV season chip. Real media/archive
+    filenames inside a URL are preserved, as are explicit ``season N`` or
+    ``episode N`` words in a path.
+    """
+    parts: list[str] = []
+    for raw in values:
+        value = str(raw or "").strip()
+        if not value:
+            continue
+        parsed = urlparse(value)
+        if parsed.scheme in {"http", "https"} and parsed.netloc:
+            filename = delivery_filename(value)
+            if filename:
+                parts.append(filename)
+                continue
+            path_text = unquote(parsed.path or "")
+            parts.extend(
+                re.findall(
+                    r"\b(?:season|episode)[\s._-]*0*\d{1,3}\b|\bs0*\d{1,2}[-_. ]*e0*\d{1,3}\b",
+                    path_text,
+                    re.IGNORECASE,
+                )
+            )
+            continue
+        parts.append(value)
+    return " ".join(parts)
+
+
 def delivery_kind_metadata(*values: str) -> dict[str, str]:
     """Use the same episode/archive labels for every source response shape."""
-    text = " ".join(str(value or "") for value in values)
+    text = series_metadata_text(*values)
     combined_match = re.search(r"\bs0*(\d{1,2})[-_. ]*e0*(\d{1,3})\b", text, re.IGNORECASE)
-    season_match = re.search(r"\b(?:season|s)[\s._-]*0*(\d{1,2})\b", text, re.IGNORECASE)
-    episode_match = re.search(r"\b(?:episode|ep|e)[\s._-]*0*(\d{1,3})\b", text, re.IGNORECASE)
+    season_match = re.search(
+        r"\bseason[\s._-]*0*(\d{1,2})\b|\bs0*(\d{1,2})\b",
+        text,
+        re.IGNORECASE,
+    )
+    episode_match = re.search(
+        r"\b(?:episode|ep)[\s._-]*0*(\d{1,3})\b|\be0*(\d{1,3})\b",
+        text,
+        re.IGNORECASE,
+    )
     # Parse each field independently: appending an opaque URL after a filename
     # would otherwise prevent the end-of-filename extension match.
     filename = next((delivery_filename(str(value or "")) for value in values if delivery_filename(str(value or ""))), "")
     lower = text.lower()
-    season_number = combined_match.group(1) if combined_match else (season_match.group(1) if season_match else "")
-    episode_number = combined_match.group(2) if combined_match else (episode_match.group(1) if episode_match else "")
+    season_number = (
+        combined_match.group(1)
+        if combined_match
+        else ((season_match.group(1) or season_match.group(2)) if season_match else "")
+    )
+    episode_number = (
+        combined_match.group(2)
+        if combined_match
+        else ((episode_match.group(1) or episode_match.group(2)) if episode_match else "")
+    )
     season = f"Season {int(season_number)}" if season_number else ""
     if episode_number:
         return {"season": season, "kind": f"Episode {int(episode_number):02d}"}
@@ -5276,7 +5338,7 @@ def link_resolution_score(url: str) -> int:
 
 
 def series_meta(row: Any) -> dict[str, str]:
-    text = " ".join(str(value or "") for value in (row.section, row.listing_link, row.instant_link))
+    text = series_metadata_text(row.section, row.listing_link, row.instant_link)
     season = ""
     season_match = re.search(r"\bSeason\s*0*(\d+)\b|\bS0*(\d+)\b", text, flags=re.IGNORECASE)
     if season_match:

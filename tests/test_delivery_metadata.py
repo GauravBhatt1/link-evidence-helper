@@ -35,3 +35,29 @@ class DeliveryMetadataTests(unittest.TestCase):
         })
         self.assertEqual(item["season"], "Season 1")
         self.assertEqual(item["kind"], "Season Zip")
+
+    def test_movie_urls_with_server_tokens_do_not_become_tv_seasons(self):
+        for url in (
+            "https://s3.cdn.example/king-2026-1080p.mkv",
+            "https://fxlinks.example/s1/abc123",
+            "https://hubcloud.example/drive/xyz?s=4",
+            "https://mirror.example/s5-download/file",
+            "https://mirror.example/e01/file",
+        ):
+            with self.subTest(url=url):
+                item = web_app.enrich_delivery_link({
+                    "quality": "1080p",
+                    "variant": "1080p WEB-DL Hindi/English",
+                    "url": url,
+                })
+                self.assertEqual(item["season"], "")
+                self.assertEqual(item["kind"], "Video file")
+                row = type("MetaRow", (), {
+                    "section": "1080p WEB-DL Hindi/English",
+                    "listing_link": url,
+                    "instant_link": url,
+                })()
+                meta = web_app.series_meta(row)
+                self.assertEqual(meta["season"], "")
+                self.assertEqual(meta["episode"], "")
+
