@@ -460,10 +460,21 @@ STREAM_HTML = r"""<!doctype html>
 
     .is-hidden { display: none !important; }
 
+    .fallback-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: -4px;
+    }
+
+    .fallback-actions.is-hidden { display: none !important; }
+
     @media (max-width: 680px) {
       .topbar { padding: 10px 14px; }
       .source-pill { display: none; }
       .container { padding: 16px 12px 48px; }
+      .mode-tabs { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+      .mode-tab { padding: 9px 10px; font-size: 12px; white-space: nowrap; }
       .input-row { grid-template-columns: 1fr; }
       .headers-grid { grid-template-columns: 1fr; }
       .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -489,8 +500,8 @@ STREAM_HTML = r"""<!doctype html>
   <main class="container">
     <section class="hero-card">
       <div class="mode-tabs" role="tablist" aria-label="Stream input mode">
-        <button type="button" class="mode-tab active" data-mode="search" role="tab" aria-selected="true">Search hdplay4u.net</button>
-        <button type="button" class="mode-tab" data-mode="direct" role="tab" aria-selected="false">Paste Page / Manifest URL</button>
+        <button type="button" class="mode-tab active" data-mode="search" role="tab" aria-selected="true">Search</button>
+        <button type="button" class="mode-tab" data-mode="direct" role="tab" aria-selected="false">Paste Manifest URL</button>
       </div>
 
       <form id="searchForm" class="input-row">
@@ -510,6 +521,10 @@ STREAM_HTML = r"""<!doctype html>
       </form>
 
       <p class="status-line" id="statusLine" role="status" aria-live="polite">Ready — search hdplay4u.net or paste a page / disguised #EXTM3U URL.</p>
+      <div class="fallback-actions is-hidden" id="fallbackActions">
+        <a class="ctrl-btn" id="openSourceBtn" href="https://hdplay4u.net/" target="_blank" rel="noopener noreferrer">Open on hdplay4u.net ↗</a>
+        <button type="button" class="ctrl-btn dl-btn" id="switchPasteBtn">Paste Manifest URL</button>
+      </div>
     </section>
 
     <section class="player-shell" id="playerShell" aria-label="HLS Video Player">
@@ -784,8 +799,30 @@ STREAM_HTML = r"""<!doctype html>
         }
       }
 
+      const fallbackActions = $("fallbackActions");
+      const openSourceBtn = $("openSourceBtn");
+      const switchPasteBtn = $("switchPasteBtn");
+
+      function switchMode(mode) {
+        document.querySelectorAll(".mode-tab").forEach((t) => {
+          const active = t.dataset.mode === mode;
+          t.classList.toggle("active", active);
+          t.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        searchForm.classList.toggle("is-hidden", mode !== "search");
+        directForm.classList.toggle("is-hidden", mode !== "direct");
+      }
+
+      if (switchPasteBtn) {
+        switchPasteBtn.addEventListener("click", () => {
+          switchMode("direct");
+          directUrlInput.focus();
+        });
+      }
+
       async function captureAndPlay(targetUrl, title, referer, origin) {
         setStatus("Capturing #EXTM3U stream manifest…");
+        if (fallbackActions) fallbackActions.classList.add("is-hidden");
         captureSubmitBtn.disabled = true;
         try {
           const resp = await fetch("/api/stream/capture", {
@@ -804,6 +841,13 @@ STREAM_HTML = r"""<!doctype html>
           await playCapturedStream(data, title || "hdplay4u.net Stream");
         } catch (err) {
           setStatus(err.message || "Could not capture stream manifest.", "error");
+          const safeTarget = safeHttp(targetUrl);
+          if (fallbackActions && safeTarget) {
+            if (openSourceBtn) openSourceBtn.href = safeTarget;
+            if (refererInput && referer) refererInput.value = referer;
+            if (originInput && origin) originInput.value = origin;
+            fallbackActions.classList.remove("is-hidden");
+          }
         } finally {
           captureSubmitBtn.disabled = false;
         }
@@ -833,22 +877,14 @@ STREAM_HTML = r"""<!doctype html>
       }
 
       document.querySelectorAll(".mode-tab").forEach((tab) => {
-        tab.addEventListener("click", () => {
-          const mode = tab.dataset.mode;
-          document.querySelectorAll(".mode-tab").forEach((t) => {
-            const active = t === tab;
-            t.classList.toggle("active", active);
-            t.setAttribute("aria-selected", active ? "true" : "false");
-          });
-          searchForm.classList.toggle("is-hidden", mode !== "search");
-          directForm.classList.toggle("is-hidden", mode !== "direct");
-        });
+        tab.addEventListener("click", () => switchMode(tab.dataset.mode));
       });
 
       searchForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const q = searchInput.value.trim();
         if (!q) return;
+        if (fallbackActions) fallbackActions.classList.add("is-hidden");
         searchSubmitBtn.disabled = true;
         setStatus(`Searching hdplay4u.net for "${q}"…`);
         try {

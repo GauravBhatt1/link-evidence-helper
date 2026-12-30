@@ -188,6 +188,9 @@ class StreamFeatureTests(unittest.TestCase):
                 self.assertIn("hlsInstance.audioTracks", stream_html)
                 self.assertIn("Download MP4", stream_html)
                 self.assertIn("/api/proxy/hls", stream_html)
+                self.assertIn('id="fallbackActions"', stream_html)
+                self.assertIn('id="openSourceBtn"', stream_html)
+                self.assertIn('id="switchPasteBtn"', stream_html)
 
             with self.assertRaises(urllib.error.HTTPError) as ctx:
                 urllib.request.urlopen(f"http://127.0.0.1:{port}/api/stream/search", timeout=5)

@@ -603,7 +603,7 @@ def capture_stream_manifest(
     if redirected_away:
         raise StreamAdapterError(
             "stream_protected",
-            "hdplay4u.net redirected away from this watch page (protected/headless check — automated bypass is disabled). Open the page in your browser and paste the direct disguised #EXTM3U URL in 'Paste Page / Manifest URL'.",
+            "This watch page is protected by hdplay4u.net's browser check/redirect (automated bypass is disabled). Open it directly on hdplay4u.net, or paste a direct #EXTM3U / disguised manifest URL.",
             status=502,
         )
     raise StreamAdapterError(
