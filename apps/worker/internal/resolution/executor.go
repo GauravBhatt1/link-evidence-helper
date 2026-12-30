@@ -28,16 +28,31 @@ type resolutionAttempt struct {
 	DurationMS    int     `json:"durationMs"`
 }
 
+type CapturedHlsHeaders struct {
+	Referer   string `json:"referer,omitempty"`
+	Origin    string `json:"origin,omitempty"`
+	UserAgent string `json:"userAgent,omitempty"`
+}
+
+type CapturedHlsManifest struct {
+	URL         string             `json:"url"`
+	Status      int                `json:"status"`
+	ContentType string             `json:"contentType"`
+	Headers     CapturedHlsHeaders `json:"headers"`
+	CapturedAt  string             `json:"capturedAt"`
+}
+
 type resolutionResult struct {
-	OK            bool                      `json:"ok"`
-	Success       bool                      `json:"success"`
-	Code          string                    `json:"code"`
-	Status        string                    `json:"status"`
-	ContentID     string                    `json:"contentId"`
-	VariantID     string                    `json:"variantId"`
-	DeliveryLinks []linkverify.DeliveryLink `json:"deliveryLinks"`
-	Attempts      []resolutionAttempt       `json:"attempts"`
-	Message       string                    `json:"message"`
+	OK                bool                      `json:"ok"`
+	Success           bool                      `json:"success"`
+	Code              string                    `json:"code"`
+	Status            string                    `json:"status"`
+	ContentID         string                    `json:"contentId"`
+	VariantID         string                    `json:"variantId"`
+	DeliveryLinks     []linkverify.DeliveryLink `json:"deliveryLinks"`
+	Attempts          []resolutionAttempt       `json:"attempts"`
+	Message           string                    `json:"message"`
+	CapturedManifests []CapturedHlsManifest     `json:"capturedManifests,omitempty"`
 }
 
 func (executor Executor) Execute(ctx context.Context, job jobqueue.Job, reporter jobqueue.Reporter) error {

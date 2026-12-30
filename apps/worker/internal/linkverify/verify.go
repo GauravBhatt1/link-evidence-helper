@@ -51,6 +51,8 @@ type DeliveryLink struct {
 	Quality    string    `json:"quality"`
 	SourceID   string    `json:"sourceId"`
 	VerifiedAt time.Time `json:"verifiedAt"`
+	Referer    string    `json:"referer,omitempty"`
+	Origin     string    `json:"origin,omitempty"`
 }
 
 type Error struct {

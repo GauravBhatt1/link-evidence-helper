@@ -3038,6 +3038,8 @@ HTML = r"""<!doctype html>
                 data-resolve="${escapeHtml(item.resolve_url || "")}"
                 data-quality="${escapeHtml(qualityLabel)}"
                 data-title="${escapeHtml(item.variant || fileName || qualityLabel)}"
+                data-referer="${escapeHtml(item.referer || "")}"
+                data-origin="${escapeHtml(item.origin || "")}"
                 data-pending="${pending ? "1" : "0"}"
                 aria-label="Play stream"
                 title="Play stream"
@@ -3101,6 +3103,8 @@ HTML = r"""<!doctype html>
                 }),
               });
               url = body.url || "";
+              const resolvedReferer = body.referer || "";
+              const resolvedOrigin = body.origin || "";
               const key = button.dataset.key || resolveUrl;
               state.links = state.links.map((item) => {
                 const itemKey = item.resolve_url || item.url || "";
@@ -3109,12 +3113,18 @@ HTML = r"""<!doctype html>
                   ...item,
                   url,
                   size: body.size || item.size,
+                  referer: resolvedReferer || item.referer || "",
+                  origin: resolvedOrigin || item.origin || "",
                   pending: false,
                 };
               });
               card?.querySelectorAll("[data-resolve]").forEach((action) => {
                 action.dataset.url = url;
                 action.dataset.pending = "0";
+                if (action.classList.contains("play-stream")) {
+                  if (resolvedReferer) action.dataset.referer = resolvedReferer;
+                  if (resolvedOrigin) action.dataset.origin = resolvedOrigin;
+                }
               });
               const copyButton = card?.querySelector(".copy");
               const openButton = card?.querySelector(".open-link");
@@ -3151,7 +3161,9 @@ HTML = r"""<!doctype html>
           const url = await ensureDirectLink(button);
           if (!url) return;
           const title = button.dataset.title || "Stream Player";
-          openStreamPlayer(url, title);
+          const referer = button.dataset.referer || "";
+          const origin = button.dataset.origin || "";
+          openStreamPlayer(url, title, referer, origin);
         });
       });
       linksEl.querySelectorAll(".copy").forEach((button) => {
@@ -3578,6 +3590,7 @@ HTML = r"""<!doctype html>
       let currentUrl = "";
       let currentTitle = "";
       let currentReferer = "";
+      let currentOrigin = "";
       let hideTimer = null;
       let localTrackUrl = "";
       let lastTapLeft = 0;
@@ -3605,11 +3618,12 @@ HTML = r"""<!doctype html>
         return /\.mkv(?:$|[?#\s])/i.test(`${label || ""} ${url || ""}`);
       }
 
-      function buildProxyUrl(url, referer) {
+      function buildProxyUrl(url, referer, origin) {
         const safe = safeHttp(url);
         if (!safe) return "";
         const params = new URLSearchParams({ url: safe });
         if (referer && safeHttp(referer)) params.set("referer", safeHttp(referer));
+        if (origin && safeHttp(origin)) params.set("origin", safeHttp(origin));
         return `/api/proxy/hls?${params.toString()}`;
       }
 
@@ -3698,11 +3712,12 @@ HTML = r"""<!doctype html>
         updateTrackSelectors();
       }
 
-      async function startPlayback(url, title, referer) {
+      async function startPlayback(url, title, referer, origin) {
         cleanupMedia();
         currentUrl = url;
         currentTitle = title || "Stream Player";
         currentReferer = referer || "";
+        currentOrigin = origin || "";
         titleEl.textContent = currentTitle;
         const vUrl = vlcUri(url);
         const mUrl = mxUri(url);
@@ -3722,7 +3737,7 @@ HTML = r"""<!doctype html>
           return;
         }
 
-        const proxied = buildProxyUrl(safe, currentReferer);
+        const proxied = buildProxyUrl(safe, currentReferer, currentOrigin);
         modeLabel.textContent = "HLS Proxy Stream";
         try {
           const HlsLib = await loadHlsJs();
@@ -3754,10 +3769,10 @@ HTML = r"""<!doctype html>
         }
       }
 
-      window.openStreamPlayer = (url, title = "Stream Player", referer = "") => {
+      window.openStreamPlayer = (url, title = "Stream Player", referer = "", origin = "") => {
         modal.classList.add("open");
         shell.classList.remove("controls-hidden");
-        startPlayback(url, title, referer);
+        startPlayback(url, title, referer, origin);
       };
 
       function closePlayer() {
@@ -3768,7 +3783,7 @@ HTML = r"""<!doctype html>
 
       closeBtn.addEventListener("click", closePlayer);
       modal.addEventListener("click", (e) => { if (e.target === modal) closePlayer(); });
-      retryBtn.addEventListener("click", () => startPlayback(currentUrl, currentTitle, currentReferer));
+      retryBtn.addEventListener("click", () => startPlayback(currentUrl, currentTitle, currentReferer, currentOrigin));
       playBtn.addEventListener("click", () => video.paused ? video.play().catch(() => {}) : video.pause());
       backBtn.addEventListener("click", () => { video.currentTime = Math.max(0, video.currentTime - 10); bumpControls(); });
       fwdBtn.addEventListener("click", () => { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); bumpControls(); });
@@ -3984,6 +3999,24 @@ def is_season_zip_text(text: str, filename: str = "", has_season: bool = False) 
     return False
 
 
+def safe_stream_header_url(raw: str) -> str:
+    cleaned = str(raw or "").replace("\r", "").replace("\n", "").strip()
+    if not cleaned or len(cleaned) > 2048:
+        return ""
+    parsed = urlparse(cleaned)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
+        return ""
+    return cleaned
+
+
+def origin_for_url(raw: str) -> str:
+    safe = safe_stream_header_url(raw)
+    if not safe:
+        return ""
+    parsed = urlparse(safe)
+    return f"{parsed.scheme}://{parsed.netloc}"
+
+
 def enrich_delivery_link(item: dict[str, Any]) -> dict[str, Any]:
     """Make delivery cards consistent regardless of which source resolved them."""
     result = dict(item)
@@ -4001,7 +4034,59 @@ def enrich_delivery_link(item: dict[str, Any]) -> dict[str, Any]:
     if size.lower() in {"", "verified", "unknown", "size unknown"}:
         header_size = human_size(str(result.get("content_length") or ""))
         result["size"] = header_size if header_size != "size unknown" else "Size unavailable"
+    referer = (
+        safe_stream_header_url(str(result.get("referer") or ""))
+        or safe_stream_header_url(str(result.get("page_url") or ""))
+        or safe_stream_header_url(str(result.get("listing") or ""))
+    )
+    origin = origin_for_url(str(result.get("origin") or "")) or origin_for_url(referer)
+    if referer:
+        result["referer"] = referer
+    if origin:
+        result["origin"] = origin
     return result
+
+
+def sanitize_captured_manifests(items: Any) -> list[dict[str, Any]]:
+    if not isinstance(items, list):
+        return []
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for entry in items:
+        if not isinstance(entry, dict):
+            continue
+        raw_url = safe_stream_header_url(str(entry.get("url") or ""))
+        status = entry.get("status")
+        if not raw_url or not isinstance(status, int) or isinstance(status, bool) or not 200 <= status <= 299:
+            continue
+        if raw_url in seen:
+            continue
+        content_type = str(entry.get("contentType") or "application/octet-stream").replace("\r", "").replace("\n", "").strip()
+        if not content_type:
+            content_type = "application/octet-stream"
+        captured_at = str(entry.get("capturedAt") or "").strip()
+        if not captured_at:
+            continue
+        raw_headers = entry.get("headers") if isinstance(entry.get("headers"), dict) else {}
+        headers: dict[str, str] = {}
+        ref = safe_stream_header_url(str(raw_headers.get("referer") or ""))
+        orig = origin_for_url(str(raw_headers.get("origin") or ""))
+        ua = str(raw_headers.get("userAgent") or "").replace("\r", "").replace("\n", "").strip()
+        if ref:
+            headers["referer"] = ref
+        if orig:
+            headers["origin"] = orig
+        if ua and len(ua) <= 2048:
+            headers["userAgent"] = ua
+        seen.add(raw_url)
+        out.append({
+            "url": raw_url,
+            "status": status,
+            "contentType": content_type,
+            "headers": headers,
+            "capturedAt": captured_at,
+        })
+    return out
 
 
 def clean_movie_title_for_tmdb(title: str) -> tuple[str, str, bool]:
@@ -6519,7 +6604,14 @@ class AppHandler(BaseHTTPRequestHandler):
             # when its host does not expose a total byte count.
             if kind == "Season Zip" and size_label.endswith("/E"):
                 size_label = "ZIP size unavailable"
-            response(self, HTTPStatus.OK, {"ok": True, "url": best, "size": size_label})
+            resolved_referer = safe_stream_header_url(url)
+            resolved_origin = origin_for_url(resolved_referer)
+            resolve_payload: dict[str, Any] = {"ok": True, "url": best, "size": size_label}
+            if resolved_referer:
+                resolve_payload["referer"] = resolved_referer
+            if resolved_origin:
+                resolve_payload["origin"] = resolved_origin
+            response(self, HTTPStatus.OK, resolve_payload)
             return
 
         content_id = str(payload.get("contentId") or "").strip()
@@ -6907,7 +6999,10 @@ class AppHandler(BaseHTTPRequestHandler):
                 if item.get("kind") == "Season Zip"
                 and season_number_from_meta(item) == requested_season
             ]
-        payload = {
+        captured_manifests = sanitize_captured_manifests(
+            payload.get("capturedManifests") or candidate_payload.get("capturedManifests")
+        )
+        find_payload: dict[str, Any] = {
             "ok": True,
             "links": [enrich_delivery_link(item) for item in sort_links(links)],
             "debug": debug,
@@ -6916,8 +7011,10 @@ class AppHandler(BaseHTTPRequestHandler):
             "seasonTarget": requested_season,
             "episodeFallback": episode_fallback,
         }
-        FIND_RESULT_CACHE[cache_key] = (time.time(), payload)
-        response(self, HTTPStatus.OK, payload)
+        if captured_manifests:
+            find_payload["capturedManifests"] = captured_manifests
+        FIND_RESULT_CACHE[cache_key] = (time.time(), find_payload)
+        response(self, HTTPStatus.OK, find_payload)
 
 
 def main() -> int:

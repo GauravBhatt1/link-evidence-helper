@@ -140,3 +140,68 @@ func TestLegacyResolverDropsUnsafeLinks(t *testing.T) {
 		t.Fatalf("result = %#v", result)
 	}
 }
+
+func TestLegacyResolverForwardsRefererOriginAndCapturedManifests(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		_, _ = writer.Write([]byte(`{
+			"ok": true,
+			"links": [{
+				"url": "https://cdn.example/range/master.html",
+				"filename": "master.html",
+				"size": "1.2 GB",
+				"quality": "1080p",
+				"source_name": "stream.example",
+				"referer": "https://player.example/embed/1",
+				"origin": "https://player.example/path"
+			}],
+			"capturedManifests": [
+				{
+					"url": "https://cdn.example/range/master.html",
+					"status": 200,
+					"contentType": "text/html",
+					"headers": {
+						"referer": "https://player.example/embed/1",
+						"origin": "https://player.example",
+						"userAgent": "TestAgent/1.0"
+					},
+					"capturedAt": "2026-12-30T10:00:00Z"
+				},
+				{
+					"url": "https://cdn.example/range/bad.html",
+					"status": 404,
+					"contentType": "text/html",
+					"headers": {},
+					"capturedAt": "2026-12-30T10:00:00Z"
+				}
+			]
+		}`))
+	}))
+	defer server.Close()
+	resolver, err := NewLegacyResolver(LegacyResolverConfig{BaseURL: server.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reporter := &fakeReporter{}
+	if err := resolver.Execute(context.Background(), testJob(`{
+		"contentId":"content_3b750f8edc77152e",
+		"variantId":"variant_051fab7b083f979a",
+		"quality":"1080p"
+	}`), reporter); err != nil {
+		t.Fatal(err)
+	}
+	var result resolutionResult
+	if err := json.Unmarshal(reporter.result, &result); err != nil {
+		t.Fatal(err)
+	}
+	if !result.OK || len(result.DeliveryLinks) != 1 || len(result.CapturedManifests) != 1 {
+		t.Fatalf("result = %#v", result)
+	}
+	if result.DeliveryLinks[0].Referer != "https://player.example/embed/1" || result.DeliveryLinks[0].Origin != "https://player.example" {
+		t.Fatalf("unexpected headers on delivery link: %#v", result.DeliveryLinks[0])
+	}
+	m := result.CapturedManifests[0]
+	if m.URL != "https://cdn.example/range/master.html" || m.Headers.Referer != "https://player.example/embed/1" || m.Headers.Origin != "https://player.example" || m.Headers.UserAgent != "TestAgent/1.0" {
+		t.Fatalf("unexpected manifest: %#v", m)
+	}
+}
