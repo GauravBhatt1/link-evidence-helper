@@ -36,13 +36,14 @@ func HandlerWithServicesSourcesAndAudit(searcher searchservice.Searcher, jobs Jo
 // boundaries. Diagnostics, source administration, and audit recording remain
 // fail-closed unless their dependencies are supplied explicitly by the runtime.
 func HandlerWithServicesSourcesAuditAndDiagnostics(searcher searchservice.Searcher, jobs JobBackend, library libraryservice.Repository, verifier *adminauth.Verifier, registry sourceadmin.Registry, recorder audit.Recorder, diagnosticProvider DiagnosticsProvider) http.Handler {
-	api := &apiHandler{searcher: searcher, jobs: jobs, mode: searchMode(searcher)}
+	api := &apiHandler{searcher: searcher, jobs: jobs, proxy: newHLSProxy(), mode: searchMode(searcher)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", api.health)
 	mux.HandleFunc("/api/v1/search", api.search)
 	mux.HandleFunc("/api/v1/library", api.library(library))
 	mux.HandleFunc("/api/v1/jobs/resolution", api.createResolutionJob)
 	mux.HandleFunc("/api/v1/jobs/", api.jobResource)
+	mux.HandleFunc(hlsProxyPath, api.hlsProxyHandler)
 	mux.HandleFunc("/api/v1/admin/session", api.adminSession(verifier))
 	mux.HandleFunc("/api/v1/admin/sources", api.sourceCollection(verifier, registry, recorder))
 	mux.HandleFunc("/api/v1/admin/sources/", api.sourceResource(verifier, registry, recorder))

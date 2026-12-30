@@ -82,3 +82,57 @@ test("honors cancellation before browser startup", async () => {
     chromiumSandbox: false,
   }).execute(task, controller.signal)).rejects.toMatchObject({ code: "cancelled" });
 });
+
+test("captures disguised .html #EXTM3U manifests when captureHlsManifests is enabled", async () => {
+  const hlsServer = createServer((request, response) => {
+    const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+    if (pathname === "/stream/master.html") {
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      response.end("#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:6.0,\n/range/seg01.jpg\n#EXT-X-ENDLIST\n");
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html>
+      <html><body>
+        <div class="result"><span class="title">Stream Film</span><a href="/watch/1">watch</a></div>
+        <script>fetch("/stream/master.html").catch(() => undefined);</script>
+      </body></html>`);
+  });
+  hlsServer.listen(0, "127.0.0.1");
+  await once(hlsServer, "listening");
+  const address = hlsServer.address();
+  if (!address || typeof address === "string") throw new Error("test server did not expose a TCP address");
+  const hlsEndpoint = `http://127.0.0.1:${address.port}/search`;
+  try {
+    const task = parseBrowserSearchTask({
+      taskId: "task-hls-01",
+      sourceId: "source-hls",
+      sourceName: "Source HLS",
+      endpoint: hlsEndpoint,
+      queryParameter: "q",
+      query: "Stream Film",
+      selectors: { result: ".result", title: ".title", link: "a" },
+      allowedResourceHosts: [],
+      allowedResultHosts: [],
+      timeoutMs: 5_000,
+      settleMs: 300,
+      maxResults: 10,
+      captureHlsManifests: true,
+    });
+    const output = await new BrowserSearchExecutor({
+      allowPrivate: true,
+      chromiumSandbox: false,
+    }).execute(task);
+    expect(output.capturedManifests).toBeDefined();
+    expect(output.capturedManifests).toHaveLength(1);
+    const manifest = output.capturedManifests![0]!;
+    expect(manifest.url).toBe(new URL("/stream/master.html", hlsEndpoint).toString());
+    expect(manifest.status).toBe(200);
+    expect(manifest.contentType).toBe("text/html");
+    expect(manifest.headers.referer).toContain("/search?q=Stream+Film");
+    expect(manifest.headers.userAgent).toBe("link-evidence-helper-browser-worker/next");
+  } finally {
+    hlsServer.close();
+    await once(hlsServer, "close");
+  }
+});

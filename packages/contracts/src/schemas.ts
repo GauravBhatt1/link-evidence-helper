@@ -55,6 +55,19 @@ export const resolutionRequestSchema = z.object({
 export const deliveryLinkSchema = z.object({
   url: z.string().url(), filename: z.string().min(1), size: z.string(), quality: z.string().min(1),
   sourceId: z.string().min(1), verifiedAt: z.string().datetime(),
+  referer: z.string().url().optional(), origin: z.string().url().optional(),
+}).strict();
+export const capturedHlsHeadersSchema = z.object({
+  referer: z.string().url().optional(),
+  origin: z.string().url().optional(),
+  userAgent: z.string().min(1).max(2048).optional(),
+}).strict();
+export const capturedHlsManifestSchema = z.object({
+  url: z.string().url(),
+  status: z.number().int().min(200).max(299),
+  contentType: z.string().min(1),
+  headers: capturedHlsHeadersSchema,
+  capturedAt: z.string().datetime(),
 }).strict();
 export const resolutionAttemptSchema = z.object({
   sourceId: z.string().min(1), status: z.enum(["verified", "failed", "blocked", "cancelled"]),
@@ -65,6 +78,7 @@ export const resolutionResultSchema = z.object({
   status: z.enum(["verified", "partial", "blocked", "failed"]),
   contentId: z.string().min(1), variantId: z.string().min(1),
   deliveryLinks: z.array(deliveryLinkSchema), attempts: z.array(resolutionAttemptSchema), message: z.string(),
+  capturedManifests: z.array(capturedHlsManifestSchema).optional(),
 }).strict();
 
 export const jobSchema = z.object({
@@ -158,3 +172,5 @@ export type LibraryItem = z.infer<typeof libraryItemSchema>;
 export type LibraryResponse = z.infer<typeof libraryResponseSchema>;
 export type LibrarySummary = z.infer<typeof librarySummarySchema>;
 export type LibraryJellyfinStatus = z.infer<typeof libraryJellyfinStatusSchema>;
+export type CapturedHlsHeaders = z.infer<typeof capturedHlsHeadersSchema>;
+export type CapturedHlsManifest = z.infer<typeof capturedHlsManifestSchema>;

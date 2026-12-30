@@ -41,8 +41,10 @@ DIRECT_HOST_MARKERS = (
 LISTING_HOST_MARKERS = (
     "google",
     "drive",
+    "fastdlserver",
     "dl.fastdlserver",
     "fxlinks",
+    "gdflix",
 )
 
 
@@ -217,8 +219,9 @@ def find_listing_links(page_url: str, quality: str, timeout: int, max_html_bytes
     parser.feed(page)
     links: list[Link] = []
     for link in parser.links:
-        haystack = norm(f"{link.section} {link.text} {link.href}")
-        if quality.lower() in haystack and any(marker in haystack for marker in LISTING_HOST_MARKERS):
+        raw_haystack = f"{link.section} {link.text} {link.href}".lower()
+        haystack = norm(raw_haystack)
+        if quality.lower() in haystack and any(marker in raw_haystack or marker in haystack for marker in LISTING_HOST_MARKERS):
             if link.href.startswith("http"):
                 links.append(link)
     return links

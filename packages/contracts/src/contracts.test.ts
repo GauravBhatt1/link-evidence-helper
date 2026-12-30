@@ -52,4 +52,46 @@ describe("canonical contract parity", () => {
       expect(zodFields).toEqual(Object.keys(canonical.properties).sort());
     }
   });
+
+  it("accepts optional referer, origin, and capturedManifests on resolution-result", () => {
+    const sample = {
+      ok: true,
+      success: true,
+      code: "ok",
+      status: "verified",
+      contentId: "content_12345678",
+      variantId: "variant_12345678",
+      deliveryLinks: [{
+        url: "https://cdn.example/range/master.html",
+        filename: "master.html",
+        size: "1.2 GB",
+        quality: "1080p",
+        sourceId: "stream.example",
+        verifiedAt: "2026-12-30T10:00:00Z",
+        referer: "https://player.example/embed/1",
+        origin: "https://player.example",
+      }],
+      attempts: [{
+        sourceId: "stream.example",
+        status: "verified",
+        failureReason: null,
+        durationMs: 42,
+      }],
+      message: "Verified delivery links are ready.",
+      capturedManifests: [{
+        url: "https://cdn.example/range/master.html",
+        status: 200,
+        contentType: "text/html",
+        headers: {
+          referer: "https://player.example/embed/1",
+          origin: "https://player.example",
+          userAgent: "TestAgent/1.0",
+        },
+        capturedAt: "2026-12-30T10:00:00Z",
+      }],
+    };
+    const schemaId = "https://schemas.jobinfo.local/v1/resolution-result.schema.json";
+    expect(Boolean(ajv.validate(schemaId, sample))).toBe(true);
+    expect(zodSchemas["resolution-result.schema.json"].safeParse(sample).success).toBe(true);
+  });
 });

@@ -43,3 +43,9 @@ test("rejects malformed IP-like hosts instead of treating them as DNS names", ()
     allowedResourceHosts: ["999.999.999.999"],
   })).toThrow(/invalid host/u);
 });
+
+test("accepts optional boolean captureHlsManifests and rejects non-booleans", () => {
+  const enabled = parseBrowserSearchTask({ ...validTask, captureHlsManifests: true });
+  expect(enabled.captureHlsManifests).toBe(true);
+  expect(() => parseBrowserSearchTask({ ...validTask, captureHlsManifests: "yes" })).toThrow(/boolean/u);
+});

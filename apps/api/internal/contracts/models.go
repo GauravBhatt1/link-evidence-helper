@@ -118,6 +118,22 @@ type DeliveryLink struct {
 	Quality    string    `json:"quality"`
 	SourceID   string    `json:"sourceId"`
 	VerifiedAt time.Time `json:"verifiedAt"`
+	Referer    string    `json:"referer,omitempty"`
+	Origin     string    `json:"origin,omitempty"`
+}
+
+type CapturedHlsHeaders struct {
+	Referer   string `json:"referer,omitempty"`
+	Origin    string `json:"origin,omitempty"`
+	UserAgent string `json:"userAgent,omitempty"`
+}
+
+type CapturedHlsManifest struct {
+	URL         string             `json:"url"`
+	Status      int                `json:"status"`
+	ContentType string             `json:"contentType"`
+	Headers     CapturedHlsHeaders `json:"headers"`
+	CapturedAt  string             `json:"capturedAt"`
 }
 
 type ResolutionAttempt struct {
@@ -128,15 +144,16 @@ type ResolutionAttempt struct {
 }
 
 type ResolutionResult struct {
-	OK            bool                `json:"ok"`
-	Success       bool                `json:"success"`
-	Code          string              `json:"code"`
-	Status        string              `json:"status"`
-	ContentID     string              `json:"contentId"`
-	VariantID     string              `json:"variantId"`
-	DeliveryLinks []DeliveryLink      `json:"deliveryLinks"`
-	Attempts      []ResolutionAttempt `json:"attempts"`
-	Message       string              `json:"message"`
+	OK                bool                  `json:"ok"`
+	Success           bool                  `json:"success"`
+	Code              string                `json:"code"`
+	Status            string                `json:"status"`
+	ContentID         string                `json:"contentId"`
+	VariantID         string                `json:"variantId"`
+	DeliveryLinks     []DeliveryLink        `json:"deliveryLinks"`
+	Attempts          []ResolutionAttempt   `json:"attempts"`
+	Message           string                `json:"message"`
+	CapturedManifests []CapturedHlsManifest `json:"capturedManifests,omitempty"`
 }
 
 type Job struct {

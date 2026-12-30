@@ -16,7 +16,30 @@
         "size": {"type": "string"},
         "quality": {"type": "string", "minLength": 1},
         "sourceId": {"type": "string", "minLength": 1},
-        "verifiedAt": {"type": "string", "format": "date-time"}
+        "verifiedAt": {"type": "string", "format": "date-time"},
+        "referer": {"type": "string", "format": "uri"},
+        "origin": {"type": "string", "format": "uri"}
+      }
+    },
+    "capturedHlsHeaders": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "referer": {"type": "string", "format": "uri"},
+        "origin": {"type": "string", "format": "uri"},
+        "userAgent": {"type": "string", "minLength": 1, "maxLength": 2048}
+      }
+    },
+    "capturedHlsManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "status", "contentType", "headers", "capturedAt"],
+      "properties": {
+        "url": {"type": "string", "format": "uri"},
+        "status": {"type": "integer", "minimum": 200, "maximum": 299},
+        "contentType": {"type": "string", "minLength": 1},
+        "headers": {"$ref": "#/$defs/capturedHlsHeaders"},
+        "capturedAt": {"type": "string", "format": "date-time"}
       }
     },
     "attempt": {
@@ -40,6 +63,7 @@
     "variantId": {"type": "string", "minLength": 1},
     "deliveryLinks": {"type": "array", "items": {"$ref": "#/$defs/deliveryLink"}},
     "attempts": {"type": "array", "items": {"$ref": "#/$defs/attempt"}},
-    "message": {"type": "string"}
+    "message": {"type": "string"},
+    "capturedManifests": {"type": "array", "items": {"$ref": "#/$defs/capturedHlsManifest"}}
   }
 }

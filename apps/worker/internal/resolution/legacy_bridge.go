@@ -41,10 +41,11 @@ type LegacyResolver struct {
 }
 
 type legacyFindResponse struct {
-	OK      bool         `json:"ok"`
-	Links   []legacyLink `json:"links"`
-	Error   string       `json:"error"`
-	Message string       `json:"message"`
+	OK                bool                  `json:"ok"`
+	Links             []legacyLink          `json:"links"`
+	CapturedManifests []CapturedHlsManifest `json:"capturedManifests"`
+	Error             string                `json:"error"`
+	Message           string                `json:"message"`
 }
 
 type legacyLink struct {
@@ -56,6 +57,8 @@ type legacyLink struct {
 	Source       string `json:"source"`
 	SourceName   string `json:"source_name"`
 	Variant      string `json:"variant"`
+	Referer      string `json:"referer"`
+	Origin       string `json:"origin"`
 }
 
 func NewLegacyResolver(config LegacyResolverConfig) (*LegacyResolver, error) {
@@ -140,7 +143,8 @@ func (resolver *LegacyResolver) Execute(ctx context.Context, job jobqueue.Job, r
 		return transitionResult(ctx, reporter, jobqueue.StateFailed, reason, result)
 	}
 	links := resolver.deliveryLinks(find.Links, request)
-	if len(links) == 0 {
+	manifests := sanitizeCapturedManifests(find.CapturedManifests)
+	if len(links) == 0 && len(manifests) == 0 {
 		message := "The legacy engine did not return delivery links."
 		result := resolutionResult{
 			OK:            false,
@@ -173,7 +177,8 @@ func (resolver *LegacyResolver) Execute(ctx context.Context, job jobqueue.Job, r
 			Status:     "verified",
 			DurationMS: duration,
 		}},
-		Message: "Verified delivery links are ready.",
+		Message:           "Verified delivery links are ready.",
+		CapturedManifests: manifests,
 	}
 	return transitionResult(ctx, reporter, jobqueue.StateVerified, "Verified delivery links are ready.", result)
 }
@@ -249,9 +254,80 @@ func (resolver *LegacyResolver) deliveryLinks(legacyLinks []legacyLink, request 
 			Quality:    quality,
 			SourceID:   safeLegacySourceID(sourceID, index),
 			VerifiedAt: resolver.now().UTC(),
+			Referer:    safeLegacyHeaderURL(item.Referer),
+			Origin:     safeLegacyOriginHeader(item.Origin),
 		})
 	}
 	return links
+}
+
+func sanitizeCapturedManifests(items []CapturedHlsManifest) []CapturedHlsManifest {
+	if len(items) == 0 {
+		return nil
+	}
+	out := make([]CapturedHlsManifest, 0, len(items))
+	seen := make(map[string]struct{}, len(items))
+	for _, item := range items {
+		rawURL := strings.TrimSpace(item.URL)
+		if !safeLegacyDeliveryURL(rawURL) || item.Status < 200 || item.Status >= 300 {
+			continue
+		}
+		if _, dup := seen[rawURL]; dup {
+			continue
+		}
+		contentType := strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(item.ContentType, "\r", ""), "\n", ""))
+		if contentType == "" {
+			contentType = "application/octet-stream"
+		}
+		capturedAt := strings.TrimSpace(item.CapturedAt)
+		if _, err := time.Parse(time.RFC3339, capturedAt); err != nil {
+			continue
+		}
+		userAgent := strings.TrimSpace(item.Headers.UserAgent)
+		if len(userAgent) > 2048 || strings.ContainsAny(userAgent, "\r\n\x00") {
+			userAgent = ""
+		}
+		seen[rawURL] = struct{}{}
+		out = append(out, CapturedHlsManifest{
+			URL:         rawURL,
+			Status:      item.Status,
+			ContentType: contentType,
+			Headers: CapturedHlsHeaders{
+				Referer:   safeLegacyHeaderURL(item.Headers.Referer),
+				Origin:    safeLegacyOriginHeader(item.Headers.Origin),
+				UserAgent: userAgent,
+			},
+			CapturedAt: capturedAt,
+		})
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func safeLegacyHeaderURL(raw string) string {
+	cleaned := strings.TrimSpace(raw)
+	if cleaned == "" || len(cleaned) > 2048 || strings.ContainsAny(cleaned, "\r\n\x00") {
+		return ""
+	}
+	parsed, err := url.Parse(cleaned)
+	if err != nil || parsed.Hostname() == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.User != nil {
+		return ""
+	}
+	return parsed.String()
+}
+
+func safeLegacyOriginHeader(raw string) string {
+	safe := safeLegacyHeaderURL(raw)
+	if safe == "" {
+		return ""
+	}
+	parsed, err := url.Parse(safe)
+	if err != nil {
+		return ""
+	}
+	return parsed.Scheme + "://" + parsed.Host
 }
 
 func finishLegacyInvalid(ctx context.Context, reporter jobqueue.Reporter, request Request, code, message string) error {

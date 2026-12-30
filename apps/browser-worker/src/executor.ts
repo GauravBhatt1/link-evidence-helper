@@ -11,12 +11,18 @@ import {
   type BrowserSearchOutput,
   type BrowserSearchResult,
   type BrowserSearchTask,
+  type CapturedHlsManifest,
 } from "./contracts.js";
 import {
   assertAllowedResourceURL,
   buildSearchURL,
+  extractCapturedHeaders,
+  isHlsManifestBody,
+  MAX_HLS_MANIFEST_BYTES,
   normalizeResultURL,
   prepareNetworkPolicy,
+  shouldInspectForHlsManifest,
+  validateCapturedManifestURL,
   type DNSResolver,
 } from "./network-policy.js";
 
@@ -78,8 +84,10 @@ export class BrowserSearchExecutor {
       });
       context.setDefaultTimeout(task.timeoutMs);
       context.setDefaultNavigationTimeout(task.timeoutMs);
-      await installNetworkRestrictions(context, policy);
+      const captureHls = task.captureHlsManifests === true;
+      await installNetworkRestrictions(context, policy, captureHls);
       const page = await context.newPage();
+      const hlsCapture = captureHls ? installHlsManifestInterceptor(page, policy) : null;
       context.on("page", (openedPage) => {
         if (openedPage !== page) {
           void openedPage.close().catch(() => undefined);
@@ -94,7 +102,8 @@ export class BrowserSearchExecutor {
         if (task.settleMs > 0) {
           await page.waitForTimeout(task.settleMs);
         }
-        const output = await extractResults(page, task, searchURL, policy);
+        const capturedManifests = hlsCapture ? await hlsCapture.drain() : undefined;
+        const output = await extractResults(page, task, searchURL, policy, capturedManifests);
         await context.close();
         return output;
       } catch (error) {
@@ -131,6 +140,7 @@ export class BrowserSearchExecutor {
 async function installNetworkRestrictions(
   context: BrowserContext,
   policy: Awaited<ReturnType<typeof prepareNetworkPolicy>>,
+  allowMedia: boolean,
 ): Promise<void> {
   await context.addInitScript(() => {
     for (const name of ["WebSocket", "EventSource", "RTCPeerConnection", "webkitRTCPeerConnection"] as const) {
@@ -154,7 +164,8 @@ async function installNetworkRestrictions(
       await route.abort("blockedbyclient");
       return;
     }
-    if (["image", "media", "font"].includes(request.resourceType())) {
+    const blockedTypes = allowMedia ? ["image", "font"] : ["image", "media", "font"];
+    if (blockedTypes.includes(request.resourceType())) {
       await route.abort("blockedbyclient");
       return;
     }
@@ -165,11 +176,66 @@ async function installNetworkRestrictions(
   });
 }
 
+function installHlsManifestInterceptor(
+  page: Page,
+  policy: Awaited<ReturnType<typeof prepareNetworkPolicy>>,
+): { drain: () => Promise<readonly CapturedHlsManifest[]> } {
+  const captured: CapturedHlsManifest[] = [];
+  const seen = new Set<string>();
+  const pending: Promise<void>[] = [];
+
+  page.on("response", (response) => {
+    const task = (async () => {
+      try {
+        const status = response.status();
+        const request = response.request();
+        const responseHeaders = response.headers();
+        const contentType = responseHeaders["content-type"] ?? "";
+        const contentLength = responseHeaders["content-length"];
+        if (!shouldInspectForHlsManifest(contentType, request.resourceType(), status, contentLength)) {
+          return;
+        }
+        const manifestURL = validateCapturedManifestURL(response.url(), policy);
+        if (seen.has(manifestURL)) {
+          return;
+        }
+        const body = await response.body();
+        if (body.byteLength > MAX_HLS_MANIFEST_BYTES || !isHlsManifestBody(body)) {
+          return;
+        }
+        if (seen.has(manifestURL)) {
+          return;
+        }
+        const requestHeaders = await request.allHeaders().catch(() => request.headers());
+        seen.add(manifestURL);
+        captured.push(Object.freeze({
+          url: manifestURL,
+          status,
+          contentType: contentType.split(";", 1)[0]?.trim().toLowerCase() || "application/octet-stream",
+          headers: extractCapturedHeaders(requestHeaders),
+          capturedAt: new Date().toISOString(),
+        }));
+      } catch {
+        // Response bodies may be unavailable for aborted or redirected requests.
+      }
+    })();
+    pending.push(task);
+  });
+
+  return {
+    async drain() {
+      await Promise.allSettled(pending);
+      return Object.freeze([...captured]);
+    },
+  };
+}
+
 async function extractResults(
   page: Page,
   task: BrowserSearchTask,
   searchURL: URL,
   policy: Awaited<ReturnType<typeof prepareNetworkPolicy>>,
+  capturedManifests?: readonly CapturedHlsManifest[],
 ): Promise<BrowserSearchOutput> {
   let count: number;
   try {
@@ -221,5 +287,6 @@ async function extractResults(
     sourceId: task.sourceId,
     results: Object.freeze(results),
     droppedResults,
+    ...(capturedManifests !== undefined ? { capturedManifests } : {}),
   });
 }

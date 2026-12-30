@@ -38,18 +38,20 @@ func Handler(searcher searchservice.Searcher) http.Handler {
 // HandlerWithJobs enables Redis-backed job routes when jobs is non-nil. It does
 // not enable CORS, contact production services, or proxy to the Python app.
 func HandlerWithJobs(searcher searchservice.Searcher, jobs JobBackend) http.Handler {
-	api := &apiHandler{searcher: searcher, jobs: jobs}
+	api := &apiHandler{searcher: searcher, jobs: jobs, proxy: newHLSProxy()}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", api.health)
 	mux.HandleFunc("/api/v1/search", api.search)
 	mux.HandleFunc("/api/v1/jobs/resolution", api.createResolutionJob)
 	mux.HandleFunc("/api/v1/jobs/", api.jobResource)
+	mux.HandleFunc(hlsProxyPath, api.hlsProxyHandler)
 	return api.securityHeaders(mux)
 }
 
 type apiHandler struct {
 	searcher searchservice.Searcher
 	jobs     JobBackend
+	proxy    *hlsProxy
 	mode     string
 	counter  atomic.Uint64
 }
