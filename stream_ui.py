@@ -821,7 +821,7 @@ STREAM_HTML = r"""<!doctype html>
             </div>
             <div class="stream-card-body">
               <div class="stream-card-title">${esc(item.title)}</div>
-              ${item.year ? `<div class="stream-card-year">${esc(item.year)}</div>` : ""}
+              ${(item.year || item.quality || item.languages) ? `<div class="stream-card-year">${esc([item.year, item.quality, item.languages].filter(Boolean).join(" · "))}</div>` : ""}
             </div>
           </button>
         `).join("");

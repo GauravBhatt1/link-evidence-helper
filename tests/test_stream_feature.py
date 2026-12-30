@@ -54,6 +54,32 @@ class StreamFeatureTests(unittest.TestCase):
         self.assertEqual(results[0]["poster"], "https://hdplay4u.net/img/alpha.jpg")
         self.assertEqual(results[0]["year"], "2026")
 
+    def test_parse_hdplay4u_search_json(self):
+        payload = {
+            "ok": True,
+            "items": [
+                {
+                    "title": "Ikka",
+                    "watch": "/watch/tt39632269",
+                    "year": "2026",
+                    "media_type": "movie",
+                    "quality": "1080p",
+                    "langs": ["HI", "TA", "TE"],
+                    "poster_sm": "https://image.tmdb.org/t/p/w342/sample.jpg",
+                },
+                {
+                    "title": "Ikka",
+                    "watch": "/watch/tt39632269",
+                },
+            ],
+        }
+        results = stream_adapter.parse_hdplay4u_search_json(payload, "https://hdplay4u.net")
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["url"], "https://hdplay4u.net/watch/tt39632269")
+        self.assertEqual(results[0]["quality"], "1080p")
+        self.assertEqual(results[0]["languages"], "HI, TA, TE")
+        self.assertEqual(results[0]["poster"], "https://image.tmdb.org/t/p/w342/sample.jpg")
+
     def test_ffmpeg_remux_command_and_safe_filename(self):
         cmd = stream_adapter.build_ffmpeg_remux_command(
             "https://cdn.example/range/master.html",

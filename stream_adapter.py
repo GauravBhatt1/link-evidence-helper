@@ -213,33 +213,120 @@ def parse_hdplay4u_search_results(page_html: str, base_url: str = DEFAULT_STREAM
     return deduped
 
 
+def parse_hdplay4u_search_json(payload: Any, base_url: str = DEFAULT_STREAM_ORIGIN) -> list[dict[str, str]]:
+    if not isinstance(payload, dict):
+        return []
+    raw_items = payload.get("items")
+    if not isinstance(raw_items, list):
+        return []
+    results: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for item in raw_items:
+        if not isinstance(item, dict):
+            continue
+        title = re.sub(r"\s+", " ", html.unescape(str(item.get("title") or ""))).strip()
+        watch_path = str(item.get("watch") or "").strip()
+        if not title or not watch_path:
+            continue
+        full_url = urljoin(base_url.rstrip("/") + "/", watch_path.lstrip("/")) if not watch_path.startswith("http") else watch_path
+        parsed = urlparse(full_url)
+        if parsed.scheme not in {"http", "https"} or full_url in seen:
+            continue
+        poster = str(item.get("poster_sm") or item.get("poster_url") or item.get("poster") or "").strip()
+        if poster and not poster.startswith("http"):
+            poster = urljoin(base_url.rstrip("/") + "/", poster.lstrip("/"))
+        langs = item.get("langs") or item.get("languages") or []
+        lang_str = ", ".join(str(x).strip() for x in langs if str(x).strip()) if isinstance(langs, list) else ""
+        seen.add(full_url)
+        results.append({
+            "title": title,
+            "url": full_url,
+            "poster": poster,
+            "year": str(item.get("year") or "").strip(),
+            "media_type": str(item.get("media_type") or "").strip(),
+            "quality": str(item.get("quality") or "").strip(),
+            "languages": lang_str,
+        })
+        if len(results) >= MAX_SEARCH_RESULTS:
+            break
+    return results
+
+
 def search_hdplay4u(
     query: str,
     base_url: str = DEFAULT_STREAM_ORIGIN,
     timeout: float = 15.0,
 ) -> dict[str, Any]:
+    import json
+
     cleaned = str(query or "").strip()
     if not cleaned:
         raise StreamAdapterError("invalid_query", "Enter a title to search hdplay4u.net.", status=400)
     if len(cleaned) > 160:
         raise StreamAdapterError("invalid_query", "Search query is too long.", status=400)
 
-    search_url = f"{base_url.rstrip('/')}/?s={quote_plus(cleaned)}"
+    clean_base = base_url.rstrip("/")
+    api_url = f"{clean_base}/api/search.php?q={quote_plus(cleaned)}"
     try:
-        hls_proxy.validate_proxy_target_url(search_url)
+        hls_proxy.validate_proxy_target_url(api_url)
     except hls_proxy.ProxyValidationError as exc:
         raise StreamAdapterError("unsafe_url", str(exc), status=400) from exc
 
     headers = {
         "User-Agent": DEFAULT_STREAM_USER_AGENT,
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Referer": f"{base_url.rstrip('/')}/",
-        "Origin": base_url.rstrip("/"),
+        "Accept": "application/json, text/html;q=0.9, */*;q=0.8",
+        "Referer": f"{clean_base}/",
+        "Origin": clean_base,
         "Accept-Encoding": "identity",
     }
+
+    # Try hdplay4u.net's public JSON search endpoint first.
     conn = None
     try:
-        conn, resp, final_url = hls_proxy._open_pinned_upstream(search_url, headers, timeout=timeout)
+        conn, resp, final_url = hls_proxy._open_pinned_upstream(api_url, headers, timeout=timeout)
+        body = resp.read(MAX_SEARCH_HTML_BYTES).decode("utf-8", errors="replace")
+        status = resp.status
+        content_type = (resp.getheader("Content-Type") or "").lower()
+    except hls_proxy.ProxyValidationError as exc:
+        raise StreamAdapterError("unsafe_url", str(exc), status=400) from exc
+    except Exception as exc:
+        raise StreamAdapterError(
+            "source_unreachable",
+            "Could not reach hdplay4u.net. You can paste a direct stream URL instead.",
+            status=502,
+        ) from exc
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except OSError:
+                pass
+
+    if 200 <= status < 300 and "json" in content_type:
+        try:
+            data = json.loads(body)
+            results = parse_hdplay4u_search_json(data, base_url=clean_base)
+            return {
+                "ok": True,
+                "source": "hdplay4u.net",
+                "query": cleaned,
+                "results": results,
+            }
+        except ValueError:
+            pass
+
+    if _looks_like_bot_check(body) or status in {403, 429, 503}:
+        raise StreamAdapterError(
+            "bot_check_blocked",
+            "hdplay4u.net returned a verification/block page. Try pasting a direct manifest URL.",
+            status=502,
+        )
+
+    # Fallback: parse HTML search results page if JSON API is unavailable.
+    fallback_url = f"{clean_base}/?q={quote_plus(cleaned)}"
+    conn = None
+    try:
+        conn, resp, final_url = hls_proxy._open_pinned_upstream(fallback_url, headers, timeout=timeout)
         body = resp.read(MAX_SEARCH_HTML_BYTES).decode("utf-8", errors="replace")
         status = resp.status
     except hls_proxy.ProxyValidationError as exc:
@@ -365,8 +452,13 @@ def capture_stream_manifest(
         ) from exc
 
     captured: list[dict[str, Any]] = []
+    fallback_candidates: list[dict[str, str]] = []
     seen: set[str] = set()
+    seen_candidates: set[str] = set()
     bot_blocked = False
+    redirected_away = False
+    target_path = (urlparse(raw_url).path or "/").rstrip("/")
+    target_host = (urlparse(raw_url).hostname or "").lower()
     bounded_timeout = max(3_000, min(int(timeout_ms), 30_000))
     bounded_settle = max(0, min(int(settle_ms), 8_000))
 
@@ -411,15 +503,32 @@ def capture_stream_manifest(
                     resp_url = str(resp.url)
                     if resp_url in seen:
                         return
-                    body = resp.body()
-                    if not body or len(body) > MAX_MANIFEST_INSPECT_BYTES:
-                        return
-                    if not hls_proxy.is_hls_manifest_bytes(body):
-                        return
                     req_headers = resp.request.headers or {}
                     cap_ref = _sanitize_header_url(str(req_headers.get("referer") or ""), safe_referer)
                     cap_origin = _derive_origin(str(req_headers.get("origin") or ""), cap_ref or safe_origin)
                     cap_ua = _sanitize_user_agent(str(req_headers.get("user-agent") or safe_ua))
+                    try:
+                        body = resp.body()
+                    except Exception:
+                        # Chromium may evict the response body if the page navigates/redirects.
+                        resp_host = (urlparse(resp_url).hostname or "").lower()
+                        if resp_url not in seen_candidates and (
+                            "/range/" in resp_url.lower()
+                            or "mpegurl" in ct.lower()
+                            or (resp_host and resp_host != target_host and ("text/html" in ct.lower() or "octet-stream" in ct.lower()))
+                        ):
+                            seen_candidates.add(resp_url)
+                            fallback_candidates.append({
+                                "url": resp_url,
+                                "referer": cap_ref,
+                                "origin": cap_origin,
+                                "user_agent": cap_ua,
+                            })
+                        return
+                    if not body or len(body) > MAX_MANIFEST_INSPECT_BYTES:
+                        return
+                    if not hls_proxy.is_hls_manifest_bytes(body):
+                        return
                     seen.add(resp_url)
                     captured.append({
                         "manifest_url": resp_url,
@@ -447,6 +556,9 @@ def capture_stream_manifest(
                 while elapsed < bounded_settle and not captured:
                     page.wait_for_timeout(step)
                     elapsed += step
+            final_path = (urlparse(page.url).path or "/").rstrip("/")
+            if target_path and target_path != "/" and final_path != target_path:
+                redirected_away = True
         finally:
             if context is not None:
                 try:
@@ -457,6 +569,21 @@ def capture_stream_manifest(
                 browser.close()
             except Exception:
                 pass
+
+    if not captured and fallback_candidates and not allow_private_for_test:
+        for cand in fallback_candidates[:5]:
+            try:
+                probed = _probe_direct_manifest(
+                    cand["url"],
+                    cand["referer"],
+                    cand["origin"],
+                    cand["user_agent"],
+                )
+                if probed is not None:
+                    probed["mode"] = "playwright-url-probe"
+                    return probed
+            except hls_proxy.ProxyValidationError:
+                continue
 
     if captured:
         best = captured[0]
@@ -471,6 +598,12 @@ def capture_stream_manifest(
         raise StreamAdapterError(
             "bot_check_blocked",
             "Target page presented a verification/CAPTCHA check; automated bypass is disabled. Paste a direct #EXTM3U URL instead.",
+            status=502,
+        )
+    if redirected_away:
+        raise StreamAdapterError(
+            "stream_protected",
+            "hdplay4u.net redirected away from this watch page (protected/headless check — automated bypass is disabled). Open the page in your browser and paste the direct disguised #EXTM3U URL in 'Paste Page / Manifest URL'.",
             status=502,
         )
     raise StreamAdapterError(
