@@ -418,6 +418,48 @@ HTML = r"""<!doctype html>
 
     .brand p { display: none; }
 
+    .brand { cursor: pointer; }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .home-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(240, 184, 64, 0.32);
+      background: rgba(240, 184, 64, 0.1);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .home-btn:hover {
+      background: rgba(240, 184, 64, 0.2);
+      border-color: rgba(240, 184, 64, 0.55);
+    }
+
+    .home-btn:active {
+      transform: translateY(1px);
+    }
+
+    .home-btn svg {
+      width: 14px;
+      height: 14px;
+      flex: 0 0 14px;
+    }
+
     .status {
       display: inline-flex;
       align-items: center;
@@ -1900,7 +1942,9 @@ HTML = r"""<!doctype html>
         padding: 8px 14px;
       }
 
-      .status { max-width: 52vw; padding: 4px 10px; font-size: 11px; }
+      .topbar-actions { gap: 6px; }
+      .home-btn { min-height: 30px; padding: 4px 10px; font-size: 11px; }
+      .status { max-width: 40vw; padding: 4px 10px; font-size: 11px; }
 
       .search-workspace { padding: 18px 14px 28px; }
 
@@ -2198,7 +2242,7 @@ HTML = r"""<!doctype html>
 
   <main class="shell">
     <header class="topbar">
-      <div class="brand">
+      <div class="brand" id="brandHome" role="button" tabindex="0" aria-label="Go to Home">
         <div class="mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect width="18" height="18" x="3" y="3" rx="3"/>
@@ -2210,7 +2254,16 @@ HTML = r"""<!doctype html>
           <p>Media discovery and link console</p>
         </div>
       </div>
-      <div class="status" id="status">Ready</div>
+      <div class="topbar-actions">
+        <button type="button" class="home-btn" id="homeBtn" aria-label="Go to Home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5"/>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"/>
+          </svg>
+          <span>Home</span>
+        </button>
+        <div class="status" id="status">Ready</div>
+      </div>
     </header>
 
 
@@ -3370,8 +3423,11 @@ HTML = r"""<!doctype html>
       }
     }
 
-    searchBtn.addEventListener("click", search);
-    $("clearBtn").addEventListener("click", () => {
+    function goHome(scrollTop = true) {
+      const hlsModal = $("hlsModal");
+      if (hlsModal?.classList.contains("open")) {
+        $("hlsCloseBtn")?.click();
+      }
       queryEl.value = "";
       state.contents = [];
       state.candidates = [];
@@ -3382,6 +3438,8 @@ HTML = r"""<!doctype html>
       state.selectedContent = -1;
       state.selectedVariant = -1;
       state.selectedVariantQuality = "";
+      state.seasonFilter = "all";
+      state.typeFilter = "all";
       state.episodeTarget = null;
       state.episodeFallback = false;
       renderCandidates();
@@ -3389,6 +3447,19 @@ HTML = r"""<!doctype html>
       setStatus("Ready");
       stopProgress(false);
       progressWrapEl.classList.remove("active");
+      if (scrollTop) window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    searchBtn.addEventListener("click", search);
+    $("clearBtn").addEventListener("click", () => goHome(false));
+    $("homeBtn").addEventListener("click", () => goHome(true));
+    const brandHomeEl = $("brandHome");
+    brandHomeEl.addEventListener("click", () => goHome(true));
+    brandHomeEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        goHome(true);
+      }
     });
     queryEl.addEventListener("keydown", (event) => {
       if (event.key === "Enter") search();

@@ -27,8 +27,12 @@ class UiStructureTests(unittest.TestCase):
     def test_search_controls_have_labels_and_usable_targets(self):
         query = self.page.by_id["query"]
         search = self.page.by_id["searchBtn"]
+        home = self.page.by_id["homeBtn"]
         self.assertEqual(query.get("aria-label"), "Search title")
         self.assertEqual(search["tag"], "button")
+        self.assertEqual(home["tag"], "button")
+        self.assertEqual(home.get("aria-label"), "Go to Home")
+        self.assertIn("goHome", web_app.HTML)
 
     def test_removed_library_and_admin_navigation_are_absent(self):
         for removed_id in ("appNav", "bottomNav", "mobileMoreMenu", "mobileMoreBtn", "libraryView", "libraryDetail"):
