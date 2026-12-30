@@ -1991,6 +1991,204 @@ HTML = r"""<!doctype html>
       .toast { left: 50%; bottom: 20px; }
       .back-to-top { right: 14px; bottom: 18px; }
     }
+
+    /* Multi-Audio HLS Video Player (Cinema #0a0a0c) */
+    .btn.play-stream {
+      background: linear-gradient(135deg, rgba(245, 197, 24, 0.22), rgba(245, 197, 24, 0.08));
+      border-color: rgba(245, 197, 24, 0.45);
+      color: #fde68a;
+    }
+    .btn.play-stream:hover { background: rgba(245, 197, 24, 0.3); }
+    .hls-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(5, 6, 8, 0.86);
+      backdrop-filter: blur(14px);
+    }
+    .hls-modal.open { display: flex; }
+    .hls-shell {
+      position: relative;
+      width: min(1080px, 100%);
+      background: #0a0a0c;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+    }
+    .hls-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0a0a0c;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hls-video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #0a0a0c;
+    }
+    .hls-topbar {
+      position: absolute;
+      inset: 0 0 auto 0;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, rgba(10, 10, 12, 0.86), transparent);
+      transition: opacity 0.22s ease;
+    }
+    .hls-title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #f4f4f6;
+    }
+    .hls-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      background: rgba(18, 18, 22, 0.72);
+      color: #f4f4f6;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      text-decoration: none;
+    }
+    .hls-icon-btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .hls-controls {
+      position: absolute;
+      inset: auto 0 0 0;
+      z-index: 4;
+      padding: 14px 14px 12px;
+      background: linear-gradient(0deg, rgba(10, 10, 12, 0.92), rgba(10, 10, 12, 0.48) 65%, transparent);
+      transition: opacity 0.22s ease;
+    }
+    .hls-shell.controls-hidden .hls-topbar,
+    .hls-shell.controls-hidden .hls-controls {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .hls-seek {
+      width: 100%;
+      height: 6px;
+      margin-bottom: 10px;
+      accent-color: #f5c518;
+      cursor: pointer;
+    }
+    .hls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .hls-time {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: rgba(244, 244, 246, 0.86);
+      margin-left: 4px;
+    }
+    .hls-vol {
+      width: 72px;
+      accent-color: #f5c518;
+    }
+    .hls-select {
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(18, 18, 22, 0.82);
+      color: #f4f4f6;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hls-tap-zone {
+      position: absolute;
+      top: 56px;
+      bottom: 84px;
+      width: 34%;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+    }
+    .hls-tap-zone.left { left: 0; }
+    .hls-tap-zone.right { right: 0; }
+    .hls-tap-badge {
+      opacity: 0;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(10, 10, 12, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f4f4f6;
+      font-size: 12.5px;
+      font-weight: 700;
+      transition: opacity 0.18s ease;
+    }
+    .hls-tap-badge.show { opacity: 1; }
+    .hls-banner {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+      width: min(440px, calc(100% - 28px));
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: rgba(14, 15, 20, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(12px);
+      text-align: center;
+      display: none;
+      gap: 10px;
+      flex-direction: column;
+    }
+    .hls-banner.open { display: flex; }
+    .hls-banner p { margin: 0; font-size: 13px; color: #e2e8f0; line-height: 1.45; }
+    .hls-fallbacks {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: #0d0e12;
+      font-size: 12px;
+      color: rgba(244, 244, 246, 0.75);
+    }
+    .hls-file-input { display: none; }
+    @media (max-width: 640px) {
+      .hls-modal { padding: 8px; }
+      .hls-vol { width: 52px; }
+      .hls-bar { gap: 6px; }
+    }
   </style>
 </head>
 <body>
@@ -2833,6 +3031,19 @@ HTML = r"""<!doctype html>
                 data-pending="${pending ? "1" : "0"}"
               >${buttonText}</button>
               <button
+                class="btn play-stream icon-btn"
+                data-key="${escapeHtml(itemKey)}"
+                data-url="${escapeHtml(item.url)}"
+                data-resolve="${escapeHtml(item.resolve_url || "")}"
+                data-quality="${escapeHtml(qualityLabel)}"
+                data-title="${escapeHtml(item.variant || fileName || qualityLabel)}"
+                data-pending="${pending ? "1" : "0"}"
+                aria-label="Play stream"
+                title="Play stream"
+              >
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+              </button>
+              <button
                 class="btn secondary open-link icon-btn"
                 data-key="${escapeHtml(itemKey)}"
                 data-url="${escapeHtml(item.url)}"
@@ -2921,6 +3132,8 @@ HTML = r"""<!doctype html>
                 button.textContent = "Get Link";
               } else if (button.classList.contains("telegram-link")) {
                 button.innerHTML = telegramIconSvg();
+              } else if (button.classList.contains("play-stream")) {
+                button.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
               } else {
                 button.innerHTML = downloadIconSvg();
               }
@@ -2932,6 +3145,14 @@ HTML = r"""<!doctype html>
           }
           return url;
       }
+      linksEl.querySelectorAll(".play-stream").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const url = await ensureDirectLink(button);
+          if (!url) return;
+          const title = button.dataset.title || "Stream Player";
+          openStreamPlayer(url, title);
+        });
+      });
       linksEl.querySelectorAll(".copy").forEach((button) => {
         button.addEventListener("click", async () => {
           const url = await ensureDirectLink(button);
@@ -3254,6 +3475,392 @@ HTML = r"""<!doctype html>
 
     loadWallpapers();
     loadRecommendations("trending");
+  </script>
+
+  <div class="hls-modal" id="hlsModal" role="dialog" aria-modal="true" aria-label="Video Stream Player">
+    <div class="hls-shell" id="hlsShell">
+      <div class="hls-stage" id="hlsStage">
+        <video class="hls-video" id="hlsVideo" playsinline crossorigin="anonymous"></video>
+        <div class="hls-tap-zone left" id="hlsTapLeft"><span class="hls-tap-badge" id="hlsBadgeLeft">−10s</span></div>
+        <div class="hls-tap-zone right" id="hlsTapRight"><span class="hls-tap-badge" id="hlsBadgeRight">+10s</span></div>
+        <div class="hls-topbar">
+          <div class="hls-title" id="hlsTitle">Stream Player</div>
+          <button type="button" class="hls-icon-btn" id="hlsCloseBtn" aria-label="Close player">✕</button>
+        </div>
+        <div class="hls-banner" id="hlsBanner">
+          <p id="hlsBannerMsg">Ready</p>
+          <div class="hls-group" style="justify-content:center;">
+            <button type="button" class="hls-icon-btn" id="hlsRetryBtn">Retry</button>
+            <a class="hls-icon-btn" id="hlsBannerVlc" href="#">Open in VLC</a>
+            <a class="hls-icon-btn" id="hlsBannerMx" href="#">Open in MX Player</a>
+          </div>
+        </div>
+        <div class="hls-controls" id="hlsControls">
+          <input type="range" class="hls-seek" id="hlsSeek" min="0" max="0" step="0.1" value="0" aria-label="Seek timeline">
+          <div class="hls-bar">
+            <div class="hls-group">
+              <button type="button" class="hls-icon-btn" id="hlsPlayBtn" aria-label="Play or pause">Play</button>
+              <button type="button" class="hls-icon-btn" id="hlsBackBtn" aria-label="Rewind 10 seconds">−10s</button>
+              <button type="button" class="hls-icon-btn" id="hlsFwdBtn" aria-label="Forward 10 seconds">+10s</button>
+              <button type="button" class="hls-icon-btn" id="hlsMuteBtn" aria-label="Mute or unmute">Mute</button>
+              <input type="range" class="hls-vol" id="hlsVol" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+              <span class="hls-time" id="hlsTime">0:00 / 0:00</span>
+            </div>
+            <div class="hls-group">
+              <select class="hls-select" id="hlsAudioSel" aria-label="Audio track" style="display:none;"></select>
+              <select class="hls-select" id="hlsSubSel" aria-label="Subtitle track">
+                <option value="-1">Sub: Off</option>
+              </select>
+              <label class="hls-icon-btn" for="hlsSubFile" title="Upload .srt or .vtt subtitle">CC+</label>
+              <input type="file" class="hls-file-input" id="hlsSubFile" accept=".srt,.vtt,text/vtt">
+              <select class="hls-select" id="hlsSpeedSel" aria-label="Playback speed">
+                <option value="0.5">0.5x</option>
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2">2x</option>
+              </select>
+              <button type="button" class="hls-icon-btn" id="hlsPipBtn" aria-label="Picture in Picture">PiP</button>
+              <button type="button" class="hls-icon-btn" id="hlsFsBtn" aria-label="Fullscreen">Full</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="hls-fallbacks">
+        <span id="hlsModeLabel">Proxied HLS / Direct Stream</span>
+        <div class="hls-group">
+          <a class="hls-icon-btn" id="hlsVlcLink" href="#">Open in VLC</a>
+          <a class="hls-icon-btn" id="hlsMxLink" href="#">Open in MX Player</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const HLS_JS_CDN = "https://cdn.jsdelivr.net/npm/hls.js@1.6.15/dist/hls.min.js";
+      const modal = document.getElementById("hlsModal");
+      const shell = document.getElementById("hlsShell");
+      const stage = document.getElementById("hlsStage");
+      const video = document.getElementById("hlsVideo");
+      const titleEl = document.getElementById("hlsTitle");
+      const closeBtn = document.getElementById("hlsCloseBtn");
+      const playBtn = document.getElementById("hlsPlayBtn");
+      const backBtn = document.getElementById("hlsBackBtn");
+      const fwdBtn = document.getElementById("hlsFwdBtn");
+      const muteBtn = document.getElementById("hlsMuteBtn");
+      const volEl = document.getElementById("hlsVol");
+      const seekEl = document.getElementById("hlsSeek");
+      const timeEl = document.getElementById("hlsTime");
+      const audioSel = document.getElementById("hlsAudioSel");
+      const subSel = document.getElementById("hlsSubSel");
+      const subFile = document.getElementById("hlsSubFile");
+      const speedSel = document.getElementById("hlsSpeedSel");
+      const pipBtn = document.getElementById("hlsPipBtn");
+      const fsBtn = document.getElementById("hlsFsBtn");
+      const banner = document.getElementById("hlsBanner");
+      const bannerMsg = document.getElementById("hlsBannerMsg");
+      const retryBtn = document.getElementById("hlsRetryBtn");
+      const vlcLink = document.getElementById("hlsVlcLink");
+      const mxLink = document.getElementById("hlsMxLink");
+      const bannerVlc = document.getElementById("hlsBannerVlc");
+      const bannerMx = document.getElementById("hlsBannerMx");
+      const modeLabel = document.getElementById("hlsModeLabel");
+      const tapLeft = document.getElementById("hlsTapLeft");
+      const tapRight = document.getElementById("hlsTapRight");
+      const badgeLeft = document.getElementById("hlsBadgeLeft");
+      const badgeRight = document.getElementById("hlsBadgeRight");
+
+      let hlsInstance = null;
+      let hlsLoader = null;
+      let currentUrl = "";
+      let currentTitle = "";
+      let currentReferer = "";
+      let hideTimer = null;
+      let localTrackUrl = "";
+      let lastTapLeft = 0;
+      let lastTapRight = 0;
+
+      function formatClock(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return "0:00";
+        const s = Math.floor(sec);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        const p = (v) => String(v).padStart(2, "0");
+        return h > 0 ? `${h}:${p(m)}:${p(r)}` : `${m}:${p(r)}`;
+      }
+
+      function safeHttp(url) {
+        try {
+          const parsed = new URL(String(url || "").trim());
+          if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || parsed.username || parsed.password) return "";
+          return parsed.toString();
+        } catch (_) { return ""; }
+      }
+
+      function isMkv(url, label) {
+        return /\.mkv(?:$|[?#\s])/i.test(`${label || ""} ${url || ""}`);
+      }
+
+      function buildProxyUrl(url, referer) {
+        const safe = safeHttp(url);
+        if (!safe) return "";
+        const params = new URLSearchParams({ url: safe });
+        if (referer && safeHttp(referer)) params.set("referer", safeHttp(referer));
+        return `/api/proxy/hls?${params.toString()}`;
+      }
+
+      function vlcUri(url) {
+        const safe = safeHttp(url);
+        return safe ? `vlc://${safe}` : "#";
+      }
+
+      function mxUri(url) {
+        const safe = safeHttp(url);
+        if (!safe) return "#";
+        const parsed = new URL(safe);
+        const scheme = parsed.protocol.replace(":", "");
+        const rest = safe.slice(`${scheme}://`.length);
+        return `intent://${rest}#Intent;package=com.mxtech.videoplayer.ad;scheme=${scheme};type=video/*;end`;
+      }
+
+      function srtToVtt(text) {
+        const clean = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
+        if (!clean) return "WEBVTT\n";
+        if (/^WEBVTT(?:\s|$)/.test(clean)) return `${clean}\n`;
+        return `WEBVTT\n\n${clean.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{3})(\s*-->\s*\d{1,2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2$3.$4")}\n`;
+      }
+
+      function showBanner(msg) {
+        bannerMsg.textContent = msg;
+        banner.classList.add("open");
+      }
+      function hideBanner() { banner.classList.remove("open"); }
+
+      function bumpControls() {
+        shell.classList.remove("controls-hidden");
+        clearTimeout(hideTimer);
+        if (!video.paused) {
+          hideTimer = setTimeout(() => shell.classList.add("controls-hidden"), 3000);
+        }
+      }
+
+      function flashBadge(el) {
+        el.classList.add("show");
+        setTimeout(() => el.classList.remove("show"), 550);
+      }
+
+      function updateTrackSelectors() {
+        if (hlsInstance && Array.isArray(hlsInstance.audioTracks) && hlsInstance.audioTracks.length) {
+          audioSel.style.display = "";
+          audioSel.innerHTML = hlsInstance.audioTracks.map((t, i) =>
+            `<option value="${i}" ${i === hlsInstance.audioTrack ? "selected" : ""}>${escapeHtml(t.name || t.lang || `Audio ${i + 1}`)}</option>`
+          ).join("");
+        } else {
+          audioSel.style.display = "none";
+        }
+        const opts = ['<option value="-1">Sub: Off</option>'];
+        if (hlsInstance && Array.isArray(hlsInstance.subtitleTracks)) {
+          hlsInstance.subtitleTracks.forEach((t, i) => {
+            opts.push(`<option value="${i}" ${i === hlsInstance.subtitleTrack ? "selected" : ""}>${escapeHtml(t.name || t.lang || `Sub ${i + 1}`)}</option>`);
+          });
+        }
+        if (localTrackUrl) opts.push('<option value="local" selected>Local Subtitle</option>');
+        subSel.innerHTML = opts.join("");
+      }
+
+      function loadHlsJs() {
+        if (window.Hls) return Promise.resolve(window.Hls);
+        if (hlsLoader) return hlsLoader;
+        hlsLoader = new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = HLS_JS_CDN;
+          s.async = true;
+          s.onload = () => window.Hls ? resolve(window.Hls) : reject(new Error("hls.js failed to load"));
+          s.onerror = () => { hlsLoader = null; reject(new Error("Could not load hls.js")); };
+          document.head.appendChild(s);
+        });
+        return hlsLoader;
+      }
+
+      function cleanupMedia() {
+        clearTimeout(hideTimer);
+        if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+        video.pause();
+        video.removeAttribute("src");
+        video.querySelectorAll("track[data-local-sub]").forEach((t) => t.remove());
+        if (localTrackUrl) { URL.revokeObjectURL(localTrackUrl); localTrackUrl = ""; }
+        video.load();
+        hideBanner();
+        updateTrackSelectors();
+      }
+
+      async function startPlayback(url, title, referer) {
+        cleanupMedia();
+        currentUrl = url;
+        currentTitle = title || "Stream Player";
+        currentReferer = referer || "";
+        titleEl.textContent = currentTitle;
+        const vUrl = vlcUri(url);
+        const mUrl = mxUri(url);
+        vlcLink.href = bannerVlc.href = vUrl;
+        mxLink.href = bannerMx.href = mUrl;
+
+        const safe = safeHttp(url);
+        if (!safe) {
+          showBanner("Invalid stream URL.");
+          return;
+        }
+        if (isMkv(safe, title)) {
+          modeLabel.textContent = "Direct MKV — best in VLC / MX Player";
+          video.src = safe;
+          showBanner("MKV files often need VLC or MX Player for full audio/codec support.");
+          video.play().catch(() => {});
+          return;
+        }
+
+        const proxied = buildProxyUrl(safe, currentReferer);
+        modeLabel.textContent = "HLS Proxy Stream";
+        try {
+          const HlsLib = await loadHlsJs();
+          if (HlsLib.isSupported()) {
+            hlsInstance = new HlsLib({ enableWorker: true, lowLatencyMode: false });
+            hlsInstance.loadSource(proxied);
+            hlsInstance.attachMedia(video);
+            hlsInstance.on(HlsLib.Events.MANIFEST_PARSED, () => {
+              hideBanner();
+              updateTrackSelectors();
+              video.play().catch(() => {});
+            });
+            hlsInstance.on(HlsLib.Events.AUDIO_TRACKS_UPDATED, updateTrackSelectors);
+            hlsInstance.on(HlsLib.Events.SUBTITLE_TRACKS_UPDATED, updateTrackSelectors);
+            hlsInstance.on(HlsLib.Events.ERROR, (_, data) => {
+              if (!data || !data.fatal) return;
+              showBanner("Stream playback failed. Try Retry, VLC, or MX Player.");
+            });
+            return;
+          }
+        } catch (_) {}
+
+        if (video.canPlayType("application/vnd.apple.mpegurl")) {
+          video.src = proxied;
+          video.play().catch(() => showBanner("Tap Play or open in VLC / MX Player."));
+        } else {
+          video.src = safe;
+          video.play().catch(() => showBanner("Browser could not play this stream. Use VLC or MX Player."));
+        }
+      }
+
+      window.openStreamPlayer = (url, title = "Stream Player", referer = "") => {
+        modal.classList.add("open");
+        shell.classList.remove("controls-hidden");
+        startPlayback(url, title, referer);
+      };
+
+      function closePlayer() {
+        modal.classList.remove("open");
+        cleanupMedia();
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      }
+
+      closeBtn.addEventListener("click", closePlayer);
+      modal.addEventListener("click", (e) => { if (e.target === modal) closePlayer(); });
+      retryBtn.addEventListener("click", () => startPlayback(currentUrl, currentTitle, currentReferer));
+      playBtn.addEventListener("click", () => video.paused ? video.play().catch(() => {}) : video.pause());
+      backBtn.addEventListener("click", () => { video.currentTime = Math.max(0, video.currentTime - 10); bumpControls(); });
+      fwdBtn.addEventListener("click", () => { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); bumpControls(); });
+      muteBtn.addEventListener("click", () => { video.muted = !video.muted; muteBtn.textContent = video.muted ? "Unmute" : "Mute"; });
+      volEl.addEventListener("input", () => { video.volume = Number(volEl.value); video.muted = video.volume === 0; muteBtn.textContent = video.muted ? "Unmute" : "Mute"; });
+      seekEl.addEventListener("input", () => { video.currentTime = Number(seekEl.value); });
+      speedSel.addEventListener("change", () => { video.playbackRate = Number(speedSel.value) || 1; });
+      audioSel.addEventListener("change", () => { if (hlsInstance) hlsInstance.audioTrack = Number(audioSel.value); });
+      subSel.addEventListener("change", () => {
+        const val = subSel.value;
+        const tracks = [...video.textTracks];
+        if (val === "local") {
+          if (hlsInstance) hlsInstance.subtitleTrack = -1;
+          tracks.forEach((t) => { t.mode = t.label === "Local Subtitle" ? "showing" : "disabled"; });
+        } else {
+          if (hlsInstance) hlsInstance.subtitleTrack = Number(val);
+          tracks.forEach((t) => { if (t.label === "Local Subtitle") t.mode = "disabled"; });
+        }
+      });
+      subFile.addEventListener("change", async () => {
+        const file = subFile.files?.[0];
+        if (!file) return;
+        const text = await file.text();
+        const vtt = /\.srt$/i.test(file.name) ? srtToVtt(text) : text;
+        video.querySelectorAll("track[data-local-sub]").forEach((t) => t.remove());
+        if (localTrackUrl) URL.revokeObjectURL(localTrackUrl);
+        localTrackUrl = URL.createObjectURL(new Blob([vtt], { type: "text/vtt" }));
+        const track = document.createElement("track");
+        track.kind = "subtitles";
+        track.label = "Local Subtitle";
+        track.src = localTrackUrl;
+        track.default = true;
+        track.dataset.localSub = "1";
+        video.appendChild(track);
+        if (hlsInstance) hlsInstance.subtitleTrack = -1;
+        updateTrackSelectors();
+        subFile.value = "";
+      });
+      pipBtn.addEventListener("click", async () => {
+        if (!document.pictureInPictureEnabled) return;
+        try {
+          if (document.pictureInPictureElement) await document.exitPictureInPicture();
+          else await video.requestPictureInPicture();
+        } catch (_) {}
+      });
+      fsBtn.addEventListener("click", () => {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else shell.requestFullscreen?.().catch(() => {});
+      });
+
+      tapLeft.addEventListener("touchend", () => {
+        const now = Date.now();
+        if (now - lastTapLeft < 320) { video.currentTime = Math.max(0, video.currentTime - 10); flashBadge(badgeLeft); }
+        lastTapLeft = now;
+        bumpControls();
+      });
+      tapRight.addEventListener("touchend", () => {
+        const now = Date.now();
+        if (now - lastTapRight < 320) { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); flashBadge(badgeRight); }
+        lastTapRight = now;
+        bumpControls();
+      });
+
+      stage.addEventListener("mousemove", bumpControls);
+      stage.addEventListener("click", (e) => {
+        if (e.target === video) video.paused ? video.play().catch(() => {}) : video.pause();
+        bumpControls();
+      });
+      video.addEventListener("play", () => { playBtn.textContent = "Pause"; bumpControls(); });
+      video.addEventListener("pause", () => { playBtn.textContent = "Play"; clearTimeout(hideTimer); shell.classList.remove("controls-hidden"); });
+      video.addEventListener("timeupdate", () => {
+        if (Number.isFinite(video.duration) && video.duration > 0) {
+          seekEl.max = String(video.duration);
+          seekEl.value = String(video.currentTime);
+        }
+        timeEl.textContent = `${formatClock(video.currentTime)} / ${formatClock(video.duration)}`;
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (!modal.classList.contains("open")) return;
+        const tag = (e.target?.tagName || "").toLowerCase();
+        if (tag === "input" || tag === "select" || tag === "textarea") return;
+        if (e.key === "Escape") { closePlayer(); return; }
+        if (e.key === " ") { e.preventDefault(); video.paused ? video.play().catch(() => {}) : video.pause(); }
+        else if (e.key === "ArrowLeft") { video.currentTime = Math.max(0, video.currentTime - 10); flashBadge(badgeLeft); }
+        else if (e.key === "ArrowRight") { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); flashBadge(badgeRight); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.1); volEl.value = String(video.volume); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); video.volume = Math.max(0, video.volume - 0.1); volEl.value = String(video.volume); }
+        else if (e.key.toLowerCase() === "m") { video.muted = !video.muted; muteBtn.textContent = video.muted ? "Unmute" : "Mute"; }
+        else if (e.key.toLowerCase() === "f") { document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : shell.requestFullscreen?.().catch(() => {}); }
+        bumpControls();
+      });
+    })();
   </script>
 </body>
 </html>
@@ -5653,9 +6260,21 @@ class AppHandler(BaseHTTPRequestHandler):
         message = re.sub(r'("(?:GET|POST|PUT|DELETE|HEAD)\s+)([^\s?]+)\?[^\s]+', r"\1\2?[redacted]", message)
         LOG.info("%s - %s", self.address_string(), message)
 
+    def do_OPTIONS(self) -> None:
+        parsed = urlparse(self.path)
+        route_path = normalized_app_path(parsed.path)
+        if route_path == HLS_PROXY_PATH:
+            handle_hls_proxy_options(self)
+            return
+        self.send_response(HTTPStatus.NO_CONTENT)
+        self.end_headers()
+
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         route_path = normalized_app_path(parsed.path)
+        if route_path == HLS_PROXY_PATH:
+            handle_hls_proxy_get(self, parsed)
+            return
         # Admin setup and adapter setup are intentionally unavailable for now.
         # Redirect old bookmarks to the main index instead of rendering its SPA view.
         if route_path in {"/setup", "/adapters"}:
