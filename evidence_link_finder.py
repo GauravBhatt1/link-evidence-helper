@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 from typing import Iterable
 from urllib.error import HTTPError, URLError
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 from urllib.request import Request, build_opener
 from urllib.request import HTTPRedirectHandler
 
@@ -101,14 +101,28 @@ def clean_text(value: str) -> str:
     return value.strip()
 
 
+def safe_request_url(url: str) -> str:
+    raw = str(url or "").strip()
+    if not raw:
+        return raw
+    parts = urlsplit(raw)
+    if parts.scheme not in {"http", "https"} or not parts.netloc:
+        return raw
+    path = quote(parts.path, safe="/%:@!$&'()*+,;=-._~")
+    query = quote(parts.query, safe="=&+%:@!$'()*+,;/-._~?")
+    fragment = quote(parts.fragment, safe="%:@!$&'()*+,;=-._~/?")
+    return urlunsplit((parts.scheme, parts.netloc, path, query, fragment))
+
+
 def request_headers(url: str, method: str = "HEAD", timeout: int = DEFAULT_TIMEOUT):
     opener = build_opener(NoRedirect)
-    req = Request(url, method=method, headers={"User-Agent": USER_AGENT})
+    req = Request(safe_request_url(url), method=method, headers={"User-Agent": USER_AGENT})
     return opener.open(req, timeout=timeout)
 
 
 def fetch_html(url: str, max_bytes: int, timeout: int) -> str:
-    req = Request(url, headers={"User-Agent": USER_AGENT})
+    target_url = safe_request_url(url)
+    req = Request(target_url, headers={"User-Agent": USER_AGENT})
     try:
         with build_opener().open(req, timeout=timeout) as response:
             raw = response.read(max_bytes + 1)
@@ -127,7 +141,7 @@ def fetch_html(url: str, max_bytes: int, timeout: int) -> str:
                 str(max_bytes),
                 "-A",
                 USER_AGENT,
-                url,
+                target_url,
             ],
             check=False,
             stdout=subprocess.PIPE,
@@ -143,7 +157,7 @@ def fetch_html(url: str, max_bytes: int, timeout: int) -> str:
 
 def follow_redirects(url: str, max_hops: int, timeout: int) -> list[Hop]:
     hops: list[Hop] = []
-    current = url
+    current = safe_request_url(url)
     for _ in range(max_hops):
         try:
             response = request_headers(current, "HEAD", timeout)
@@ -166,13 +180,13 @@ def follow_redirects(url: str, max_hops: int, timeout: int) -> list[Hop]:
                 Hop(
                     url=current,
                     status=exc.code,
-                    location=urljoin(current, location) if location else None,
+                    location=safe_request_url(urljoin(current, location)) if location else None,
                     content_type=headers.get("content-type"),
                     content_length=headers.get("content-length"),
                 )
             )
             if exc.code in {301, 302, 303, 307, 308} and location:
-                current = urljoin(current, location)
+                current = safe_request_url(urljoin(current, location))
                 continue
             break
         except URLError as exc:
@@ -185,6 +199,7 @@ def follow_redirects(url: str, max_hops: int, timeout: int) -> list[Hop]:
 
 
 def follow_redirects_with_curl(url: str, max_hops: int, timeout: int) -> list[Hop]:
+    target_url = safe_request_url(url)
     curl = subprocess.run(
         [
             "curl",
@@ -196,7 +211,7 @@ def follow_redirects_with_curl(url: str, max_hops: int, timeout: int) -> list[Ho
             str(timeout),
             "-A",
             USER_AGENT,
-            url,
+            target_url,
         ],
         check=False,
         stdout=subprocess.PIPE,

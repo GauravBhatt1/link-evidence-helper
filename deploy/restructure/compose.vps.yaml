@@ -2,6 +2,10 @@
 # Serves the built React web app + multi-audio HLS player via Caddy on port 8767
 # without stopping the existing legacy report-link-tools-app container on 8765.
 services:
+  worker:
+    environment:
+      LINK_EVIDENCE_LEGACY_RESOLUTION_TIMEOUT_SECONDS: ${LINK_EVIDENCE_LEGACY_RESOLUTION_TIMEOUT_SECONDS:-60}
+
   caddy:
     build:
       context: ../..
