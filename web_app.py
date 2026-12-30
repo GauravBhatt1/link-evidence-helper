@@ -48,6 +48,16 @@ from content_aggregation import (
 )
 from workflow_analyzer import analyze_movie_workflow
 from hls_proxy import HLS_PROXY_PATH, handle_hls_proxy_get, handle_hls_proxy_options
+from stream_adapter import (
+    DEFAULT_STREAM_ORIGIN,
+    DEFAULT_STREAM_REFERER,
+    DEFAULT_STREAM_USER_AGENT,
+    StreamAdapterError,
+    capture_stream_manifest,
+    search_hdplay4u,
+    stream_mp4_remux,
+)
+from stream_ui import STREAM_HTML
 from network_safety import redact_url
 from runtime_support import BoundedCache
 
@@ -440,9 +450,21 @@ HTML = r"""<!doctype html>
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.02em;
+      text-decoration: none;
       cursor: pointer;
       white-space: nowrap;
       transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .home-btn.stream-nav-btn {
+      border-color: rgba(225, 29, 72, 0.42);
+      background: rgba(225, 29, 72, 0.14);
+      color: #fecdd3;
+    }
+
+    .home-btn.stream-nav-btn:hover {
+      background: rgba(225, 29, 72, 0.25);
+      border-color: rgba(225, 29, 72, 0.65);
     }
 
     .home-btn:hover {
@@ -2262,6 +2284,10 @@ HTML = r"""<!doctype html>
           </svg>
           <span>Home</span>
         </button>
+        <a class="home-btn stream-nav-btn" id="streamNavLink" href="/stream" aria-label="Open Stream tab">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+          <span>Stream</span>
+        </a>
         <div class="status" id="status">Ready</div>
       </div>
     </header>
@@ -6432,6 +6458,40 @@ class AppHandler(BaseHTTPRequestHandler):
         if route_path == HLS_PROXY_PATH:
             handle_hls_proxy_get(self, parsed)
             return
+        if route_path == "/stream":
+            if not is_authorized(self, parsed):
+                response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Token required"})
+                return
+            raw = STREAM_HTML.encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("content-type", "text/html; charset=utf-8")
+            self.send_header("cache-control", "no-store")
+            self.send_header("content-length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+        if route_path == "/api/stream/search":
+            if not is_authorized(self, parsed):
+                response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Token required"})
+                return
+            q = parse_qs(parsed.query).get("q", [""])[0].strip()
+            try:
+                response(self, HTTPStatus.OK, search_hdplay4u(q))
+            except StreamAdapterError as exc:
+                response(self, HTTPStatus(exc.status), {"ok": False, "code": exc.code, "error": str(exc)})
+            return
+        if route_path == "/api/stream/download":
+            if not is_authorized(self, parsed):
+                response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Token required"})
+                return
+            params = parse_qs(parsed.query)
+            stream_url = params.get("url", [""])[0].strip()
+            referer = params.get("referer", [DEFAULT_STREAM_REFERER])[0].strip()
+            origin = params.get("origin", [DEFAULT_STREAM_ORIGIN])[0].strip()
+            title = params.get("title", ["stream"])[0].strip()
+            ua = self.headers.get("User-Agent") or DEFAULT_STREAM_USER_AGENT
+            stream_mp4_remux(self, stream_url, referer=referer, origin=origin, user_agent=ua, title=title)
+            return
         # Admin setup and adapter setup are intentionally unavailable for now.
         # Redirect old bookmarks to the main index instead of rendering its SPA view.
         if route_path in {"/setup", "/adapters"}:
@@ -6576,6 +6636,21 @@ class AppHandler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
         except Exception:
             response(self, HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON"})
+            return
+
+        if route_path == "/api/stream/capture":
+            if not is_authorized(self, parsed):
+                response(self, HTTPStatus.FORBIDDEN, {"ok": False, "error": "Token required"})
+                return
+            target_url = str(payload.get("url") or "").strip()
+            referer = str(payload.get("referer") or DEFAULT_STREAM_REFERER).strip()
+            origin = str(payload.get("origin") or DEFAULT_STREAM_ORIGIN).strip()
+            ua = str(payload.get("user_agent") or self.headers.get("User-Agent") or DEFAULT_STREAM_USER_AGENT).strip()
+            try:
+                captured = capture_stream_manifest(target_url, referer=referer, origin=origin, user_agent=ua)
+                response(self, HTTPStatus.OK, captured)
+            except StreamAdapterError as exc:
+                response(self, HTTPStatus(exc.status), {"ok": False, "code": exc.code, "error": str(exc)})
             return
 
         if route_path.startswith("/api/adapters/"):

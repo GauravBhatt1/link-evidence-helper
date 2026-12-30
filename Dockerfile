@@ -4,7 +4,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 APP_DATA_DIR=/data LIBRARY_DB_PATH=/data/library.db
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl libatomic1 \
+    && apt-get install -y --no-install-recommends curl libatomic1 ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt /app/requirements.txt
