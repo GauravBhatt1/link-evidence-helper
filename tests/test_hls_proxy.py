@@ -100,6 +100,39 @@ class HlsProxyTests(unittest.TestCase):
         self.assertIn("Open in MX Player", web_app.HTML)
         self.assertIn("play-stream", web_app.HTML)
 
+    def test_app_handler_serves_root_health_and_hls_proxy(self):
+        from http.server import HTTPServer
+        import threading
+        import urllib.error
+        import urllib.request
+
+        server = HTTPServer(("127.0.0.1", 0), web_app.AppHandler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertTrue(json.loads(resp.read().decode())["ok"])
+
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                html_body = resp.read().decode("utf-8")
+                self.assertIn("hlsModal", html_body)
+
+            opt_req = urllib.request.Request(f"http://127.0.0.1:{port}/api/proxy/hls", method="OPTIONS")
+            with urllib.request.urlopen(opt_req, timeout=5) as resp:
+                self.assertEqual(resp.status, 204)
+                self.assertEqual(resp.headers.get("access-control-allow-origin"), "*")
+
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/api/proxy/hls?url=http://127.0.0.1:8080/x", timeout=5)
+            self.assertEqual(ctx.exception.code, 400)
+            self.assertEqual(json.loads(ctx.exception.read().decode())["code"], "unsafe_url")
+        finally:
+            server.shutdown()
+            server.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

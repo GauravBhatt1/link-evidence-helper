@@ -47,6 +47,7 @@ from content_aggregation import (
     serialize_contents,
 )
 from workflow_analyzer import analyze_movie_workflow
+from hls_proxy import HLS_PROXY_PATH, handle_hls_proxy_get, handle_hls_proxy_options
 from network_safety import redact_url
 from runtime_support import BoundedCache
 
