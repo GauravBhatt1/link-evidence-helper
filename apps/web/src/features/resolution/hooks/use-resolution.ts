@@ -100,7 +100,7 @@ export function useResolution({
     const active: ActiveRequest = {
       generation,
       controller: new AbortController(),
-      idempotencyKey: createResolutionIdempotencyKey(),
+      idempotencyKey: "",
       jobId: null,
     };
     activeRef.current = active;
@@ -129,6 +129,7 @@ export function useResolution({
     };
 
     try {
+      active.idempotencyKey = createResolutionIdempotencyKey();
       let job = await client.create(request, active.idempotencyKey, active.controller.signal);
       if (activeRef.current?.generation !== generation) return;
       active.jobId = job.jobId;

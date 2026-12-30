@@ -5,6 +5,7 @@ import {
   ResolutionClient,
   ResolutionClientError,
   TERMINAL_JOB_STATES,
+  createResolutionIdempotencyKey,
   resolutionStatusMessage,
 } from "./resolution-client";
 
@@ -148,5 +149,21 @@ describe("ResolutionClient", () => {
     expect(resolutionStatusMessage(job({ state: "checking-preferred-source" }))).toMatch(/preferred source/i);
     expect(resolutionStatusMessage(job({ state: "verified" }))).toMatch(/ready/i);
     expect(resolutionStatusMessage(null)).toBe("");
+  });
+
+  it("generates a UUID v4 idempotency key even when crypto.randomUUID is unavailable", () => {
+    const originalCrypto = globalThis.crypto;
+    const mockGetRandomValues = vi.fn((array: Uint8Array) => {
+      for (let i = 0; i < array.length; i += 1) array[i] = i;
+      return array;
+    });
+    vi.stubGlobal("crypto", { getRandomValues: mockGetRandomValues });
+    try {
+      const key = createResolutionIdempotencyKey();
+      expect(mockGetRandomValues).toHaveBeenCalledTimes(1);
+      expect(key).toMatch(/^resolution-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    } finally {
+      vi.stubGlobal("crypto", originalCrypto);
+    }
   });
 });
