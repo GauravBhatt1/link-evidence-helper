@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { ResolutionResult } from "../../../types/contracts";
+import { VideoPlayerModal } from "../../player";
 import type { ResolutionPhase } from "../hooks/use-resolution";
 import "../styles/resolution.css";
 
@@ -17,6 +18,7 @@ export function ResolutionPanel({
   result: ResolutionResult | null;
   onCancel: () => void;
 }) {
+  const [activeStream, setActiveStream] = useState<{ url: string; title: string } | null>(null);
   if (phase === "idle") return null;
   const running = phase === "submitting" || phase === "running";
   const deliveryLinks = result?.deliveryLinks.filter((link) => safeDeliveryURL(link.url) !== null) ?? [];
@@ -43,7 +45,11 @@ export function ResolutionPanel({
           {deliveryLinks.length ? (
             <ul className="delivery-link-list">
               {deliveryLinks.map((link, index) => (
-                <DeliveryLinkItem key={`${link.sourceId}-${link.url}-${index}`} link={link} />
+                <DeliveryLinkItem
+                  key={`${link.sourceId}-${link.url}-${index}`}
+                  link={link}
+                  onPlay={(url, title) => setActiveStream({ url, title })}
+                />
               ))}
             </ul>
           ) : (
@@ -62,11 +68,24 @@ export function ResolutionPanel({
       {phase === "cancelled" && (
         <p className="resolution-message" role="status">{statusMessage || "Link request cancelled."}</p>
       )}
+
+      <VideoPlayerModal
+        open={activeStream !== null}
+        streamUrl={activeStream?.url ?? ""}
+        title={activeStream?.title ?? "Stream Player"}
+        onClose={() => setActiveStream(null)}
+      />
     </section>
   );
 }
 
-function DeliveryLinkItem({ link }: { link: ResolutionResult["deliveryLinks"][number] }) {
+function DeliveryLinkItem({
+  link,
+  onPlay,
+}: {
+  link: ResolutionResult["deliveryLinks"][number];
+  onPlay: (url: string, title: string) => void;
+}) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const safeURL = safeDeliveryURL(link.url);
   if (!safeURL) return null;
@@ -88,6 +107,13 @@ function DeliveryLinkItem({ link }: { link: ResolutionResult["deliveryLinks"][nu
         <span>Verified {formatVerifiedTime(link.verifiedAt)}</span>
       </div>
       <div className="delivery-link-actions">
+        <button
+          type="button"
+          className="delivery-play-link"
+          onClick={() => onPlay(safeURL, link.filename)}
+        >
+          Play Stream
+        </button>
         <a
           className="delivery-open-link"
           href={safeURL}

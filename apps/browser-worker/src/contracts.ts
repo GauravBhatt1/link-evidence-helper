@@ -17,6 +17,20 @@ export type BrowserSelectors = {
   readonly link: string;
 };
 
+export type CapturedHlsHeaders = {
+  readonly referer?: string;
+  readonly origin?: string;
+  readonly userAgent?: string;
+};
+
+export type CapturedHlsManifest = {
+  readonly url: string;
+  readonly status: number;
+  readonly contentType: string;
+  readonly headers: CapturedHlsHeaders;
+  readonly capturedAt: string;
+};
+
 export type BrowserSearchTask = {
   readonly taskId: string;
   readonly sourceId: string;
@@ -30,6 +44,7 @@ export type BrowserSearchTask = {
   readonly timeoutMs: number;
   readonly settleMs: number;
   readonly maxResults: number;
+  readonly captureHlsManifests?: boolean;
 };
 
 export type BrowserSearchResult = {
@@ -45,6 +60,7 @@ export type BrowserSearchOutput = {
   readonly sourceId: string;
   readonly results: readonly BrowserSearchResult[];
   readonly droppedResults: number;
+  readonly capturedManifests?: readonly CapturedHlsManifest[];
 };
 
 export type BrowserWorkerErrorCode =
@@ -66,20 +82,24 @@ export class BrowserWorkerError extends Error {
 }
 
 export function parseBrowserSearchTask(input: unknown): BrowserSearchTask {
-  const object = strictObject(input, [
-    "taskId",
-    "sourceId",
-    "sourceName",
-    "endpoint",
-    "queryParameter",
-    "query",
-    "selectors",
-    "allowedResourceHosts",
-    "allowedResultHosts",
-    "timeoutMs",
-    "settleMs",
-    "maxResults",
-  ]);
+  const object = strictObject(
+    input,
+    [
+      "taskId",
+      "sourceId",
+      "sourceName",
+      "endpoint",
+      "queryParameter",
+      "query",
+      "selectors",
+      "allowedResourceHosts",
+      "allowedResultHosts",
+      "timeoutMs",
+      "settleMs",
+      "maxResults",
+    ],
+    ["captureHlsManifests"],
+  );
 
   const taskId = requiredString(object.taskId, "taskId", 128);
   if (!identifierPattern.test(taskId)) {
@@ -106,6 +126,14 @@ export function parseBrowserSearchTask(input: unknown): BrowserSearchTask {
   const allowedResourceHosts = uniqueHosts(object.allowedResourceHosts, "allowedResourceHosts", endpointHost);
   const allowedResultHosts = uniqueHosts(object.allowedResultHosts, "allowedResultHosts", endpointHost);
 
+  let captureHlsManifests: boolean | undefined;
+  if ("captureHlsManifests" in object && object.captureHlsManifests !== undefined) {
+    if (typeof object.captureHlsManifests !== "boolean") {
+      invalid("captureHlsManifests must be a boolean");
+    }
+    captureHlsManifests = object.captureHlsManifests;
+  }
+
   return Object.freeze({
     taskId,
     sourceId,
@@ -119,6 +147,7 @@ export function parseBrowserSearchTask(input: unknown): BrowserSearchTask {
     timeoutMs: boundedInteger(object.timeoutMs, "timeoutMs", MIN_TIMEOUT_MS, MAX_TIMEOUT_MS),
     settleMs: boundedInteger(object.settleMs, "settleMs", 0, MAX_SETTLE_MS),
     maxResults: boundedInteger(object.maxResults, "maxResults", 1, MAX_RESULTS),
+    ...(captureHlsManifests !== undefined ? { captureHlsManifests } : {}),
   });
 }
 
@@ -133,12 +162,16 @@ export function normalizeQuery(value: string): string {
   return normalized;
 }
 
-function strictObject(value: unknown, allowedKeys: readonly string[]): Record<string, unknown> {
+function strictObject(
+  value: unknown,
+  allowedKeys: readonly string[],
+  optionalKeys: readonly string[] = [],
+): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     invalid("task must be a JSON object");
   }
   const object = value as Record<string, unknown>;
-  const allowed = new Set(allowedKeys);
+  const allowed = new Set([...allowedKeys, ...optionalKeys]);
   for (const key of Object.keys(object)) {
     if (!allowed.has(key)) {
       invalid(`unknown field: ${key}`);

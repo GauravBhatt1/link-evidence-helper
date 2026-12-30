@@ -1,7 +1,105 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
-import { BrowserWorkerError, type BrowserSearchTask } from "./contracts.js";
+import { BrowserWorkerError, type BrowserSearchTask, type CapturedHlsHeaders } from "./contracts.js";
+
+export const MAX_HLS_MANIFEST_BYTES = 2 * 1024 * 1024;
+const HLS_MAGIC_HEADER = "#EXTM3U";
+const INSPECTABLE_RESOURCE_TYPES = new Set([
+  "document",
+  "xhr",
+  "fetch",
+  "media",
+  "other",
+  "stylesheet",
+  "script",
+  "image",
+]);
+
+export function isHlsManifestBody(body: string | Buffer | Uint8Array): boolean {
+  const sample = typeof body === "string"
+    ? body.slice(0, 64)
+    : Buffer.from(body.subarray(0, 64)).toString("utf8");
+  const normalized = sample.replace(/^\uFEFF/u, "").trimStart();
+  return normalized.startsWith(HLS_MAGIC_HEADER);
+}
+
+export function shouldInspectForHlsManifest(
+  contentType: string,
+  resourceType: string,
+  status: number,
+  contentLengthHeader?: string,
+): boolean {
+  if (status < 200 || status >= 300) {
+    return false;
+  }
+  const normalizedType = resourceType.trim().toLowerCase();
+  if (normalizedType && !INSPECTABLE_RESOURCE_TYPES.has(normalizedType)) {
+    return false;
+  }
+  const length = contentLengthHeader ? Number.parseInt(contentLengthHeader, 10) : Number.NaN;
+  if (Number.isFinite(length) && (length < HLS_MAGIC_HEADER.length || length > MAX_HLS_MANIFEST_BYTES)) {
+    return false;
+  }
+  const mediaType = contentType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  // Disguised playlists commonly use text/html, text/css, application/javascript,
+  // image/*, text/plain, application/octet-stream, or omit Content-Type entirely.
+  if (!mediaType) return true;
+  if (
+    mediaType === "application/vnd.apple.mpegurl" ||
+    mediaType === "application/x-mpegurl" ||
+    mediaType === "audio/mpegurl" ||
+    mediaType === "audio/x-mpegurl" ||
+    mediaType === "application/octet-stream" ||
+    mediaType === "text/plain" ||
+    mediaType === "text/html" ||
+    mediaType === "text/css" ||
+    mediaType.includes("javascript") ||
+    mediaType.startsWith("image/")
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function extractCapturedHeaders(headers: Record<string, string>): CapturedHlsHeaders {
+  const normalized = new Map<string, string>();
+  for (const [key, value] of Object.entries(headers)) {
+    const cleanKey = key.trim().toLowerCase();
+    const cleanVal = value.trim();
+    if (!cleanVal || cleanVal.length > 2_048 || /[\r\n\u0000]/u.test(cleanVal)) {
+      continue;
+    }
+    normalized.set(cleanKey, cleanVal);
+  }
+  const referer = sanitizeHeaderURL(normalized.get("referer"));
+  const origin = sanitizeHeaderURL(normalized.get("origin"));
+  const userAgent = normalized.get("user-agent");
+  return Object.freeze({
+    ...(referer ? { referer } : {}),
+    ...(origin ? { origin } : {}),
+    ...(userAgent ? { userAgent } : {}),
+  });
+}
+
+export function validateCapturedManifestURL(rawURL: string, policy: PreparedNetworkPolicy): string {
+  const parsed = assertAllowedResourceURL(rawURL, policy);
+  parsed.hash = "";
+  return parsed.toString();
+}
+
+function sanitizeHeaderURL(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const parsed = new URL(value);
+    if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || parsed.username || parsed.password) {
+      return undefined;
+    }
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+}
 
 export type ResolvedAddress = { readonly address: string; readonly family: 4 | 6 };
 export type DNSResolver = (hostname: string) => Promise<readonly ResolvedAddress[]>;

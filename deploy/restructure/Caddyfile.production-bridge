@@ -62,6 +62,18 @@
 		reverse_proxy legacy:8766
 	}
 
+	handle /index/api/proxy/hls* {
+		uri strip_prefix /index
+		reverse_proxy api:8780 {
+			flush_interval -1
+			health_uri /healthz
+			health_interval 10s
+			health_timeout 3s
+			lb_try_duration 2s
+			lb_try_interval 250ms
+		}
+	}
+
 	handle /index/api/* {
 		uri strip_prefix /index
 		reverse_proxy legacy:8766
@@ -80,6 +92,17 @@
 
 	handle /api/v1/* {
 		reverse_proxy api:8780 {
+			health_uri /healthz
+			health_interval 10s
+			health_timeout 3s
+			lb_try_duration 2s
+			lb_try_interval 250ms
+		}
+	}
+
+	handle /api/proxy/hls* {
+		reverse_proxy api:8780 {
+			flush_interval -1
 			health_uri /healthz
 			health_interval 10s
 			health_timeout 3s
